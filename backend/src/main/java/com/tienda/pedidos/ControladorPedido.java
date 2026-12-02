@@ -298,7 +298,14 @@ public class ControladorPedido {
             throw new IllegalStateException("RN12: El país de destino '" + pais + "' no está habilitado para envíos internacionales.");
         }
         Map<String, Object> infoPais = paises.get(0);
-        String restringidas = ((String) infoPais.get("categorias_restringidas")).toLowerCase();
+        String restringidasRaw = infoPais.get("categorias_restringidas") != null
+                ? (String) infoPais.get("categorias_restringidas")
+                : "";
+        Set<String> categoriasRestringidas = Arrays.stream(restringidasRaw.split(","))
+                .map(String::trim)
+                .filter(s -> !s.isEmpty())
+                .map(String::toLowerCase)
+                .collect(java.util.stream.Collectors.toSet());
         BigDecimal tasaIvaPais = (BigDecimal) infoPais.get("tasa_iva");
 
         String moneda = req.moneda() != null ? req.moneda().toUpperCase() : "USD";
@@ -327,7 +334,7 @@ public class ControladorPedido {
             }
 
             String cat = (String) prod.get("categoria");
-            if (!restringidas.isBlank() && restringidas.contains(cat.toLowerCase())) {
+            if (cat != null && categoriasRestringidas.contains(cat.trim().toLowerCase())) {
                 throw new IllegalStateException("CU04 2a / RN12: La categoría '" + cat + "' tiene restricción aduanera de importación en " + infoPais.get("nombre") + ".");
             }
 

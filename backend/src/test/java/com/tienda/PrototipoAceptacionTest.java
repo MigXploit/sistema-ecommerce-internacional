@@ -246,6 +246,20 @@ class PrototipoAceptacionTest {
                 .andReturn().getResponse().getContentAsString();
         assertThat(catPublicoConFlag).doesNotContain("\"traducciones\"");
 
+        // Cotización de Alimentos (Café) hacia Brasil (solo restringe "Alimentos Perecederos", no "Alimentos")
+        mvc.perform(post("/api/pedidos/cotizar")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(mapper.writeValueAsString(Map.of(
+                                "codigoPaisDestino", "BR",
+                                "moneda", "BRL",
+                                "idiomaOperacion", "PT",
+                                "tipoVenta", "MINORISTA",
+                                "codigoOperador", "COURIER_GLOBAL",
+                                "items", List.of(Map.of("idProducto", 3, "cantidad", 1))
+                        ))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.paisDestino").value("BR"));
+
         // 3. Perfil de cliente exclusivo de CLIENTE (RF05) y aislamiento de pedidos para otros roles
         mvc.perform(get("/api/clientes/perfil")
                         .header("Authorization", "Bearer " + tokenDiego))

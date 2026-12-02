@@ -108,6 +108,9 @@ public class FiltroSeguridadRbac extends OncePerRequestFilter {
         if (!path.startsWith("/api/")) return true;
         if (path.startsWith("/api/auth/")) return true;
         if (path.equals("/api/salud")) return true;
+        if ("POST".equalsIgnoreCase(method) && path.equals("/api/pedidos/cotizar")) {
+            return true;
+        }
         if ("GET".equalsIgnoreCase(method) && (
                 path.startsWith("/api/catalogo") ||
                 path.startsWith("/api/parametros/publicos")
