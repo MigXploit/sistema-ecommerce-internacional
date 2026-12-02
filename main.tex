@@ -1,0 +1,1487 @@
+\documentclass[11pt, a4paper]{article}
+
+\usepackage[a4paper, margin=2.5cm]{geometry}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[spanish,es-tabla]{babel}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{enumitem}
+\setlist[itemize]{label=-, itemsep=2pt, topsep=3pt}
+\setlist[enumerate]{itemsep=2pt, topsep=3pt}
+
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{pdflscape}
+\usepackage[table]{xcolor}
+\usepackage{fancyhdr}
+\usepackage[hidelinks]{hyperref}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt}
+\renewcommand{\arraystretch}{1.22}
+
+\definecolor{headerbg}{RGB}{232, 238, 245}
+\definecolor{accentblue}{RGB}{27, 63, 114}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcommand{\encabezado}{\rowcolor{headerbg}}
+
+\newcommand{\diagrama}[2]{%
+\begin{figure}[H]\centering
+\includegraphics[width=\textwidth,height=0.7\textheight,keepaspectratio]{#1}
+\caption{#2}
+\end{figure}}
+
+\newcommand{\diagramah}[2]{%
+\begin{landscape}
+\begin{figure}[H]\centering
+\includegraphics[width=0.95\linewidth,height=0.78\textheight,keepaspectratio]{#1}
+\caption{#2}
+\end{figure}
+\end{landscape}}
+
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0.4pt}
+\fancyhead[L]{\small Sistema de Comercio Electrónico Internacional}
+\fancyhead[R]{\small INF-241 -- Grupo 12}
+\fancyfoot[C]{\small\thepage}
+
+\begin{document}
+
+%==================== PORTADA ====================
+\begin{titlepage}
+\centering
+{\large UNIVERSIDAD MAYOR DE SAN ANDRÉS\par}
+\vspace{2pt}
+{\large FACULTAD DE CIENCIAS PURAS Y NATURALES\par}
+\vspace{2pt}
+{\large CARRERA DE INFORMÁTICA\par}
+\vspace{0.8cm}
+
+\includegraphics[height=5.5cm]{logo_umsa.png}\par
+
+{\LARGE\bfseries\color{accentblue} PROYECTO DE ANÁLISIS Y DISEÑO DE SISTEMAS\par}
+\vspace{6pt}
+{\LARGE\bfseries SISTEMA DE COMERCIO ELECTRÓNICO INTERNACIONAL\par}
+\vspace{0.8cm}
+{\large\bfseries GRUPO 12:\par}
+\vspace{6pt}
+
+{\small\begin{tabular}{l}
+- BUSTILLOS CHOQUE MIGUEL ANGEL -- \textbf{CI:} 13760600 -- \textbf{No:} 21\\
+- MACHICADO MERIDA SANTOS NOE -- \textbf{CI:} 9901280 -- \textbf{No:} 72 (Representante)\\
+- MAMANI TARQUI ROLY RIBALDO -- \textbf{CI:} 9935783 -- \textbf{No:} 74\\
+- PINTO MAMANI TANIA -- \textbf{CI:} 12543265 -- \textbf{No:} 81\\
+\end{tabular}}
+
+\vspace{0.8cm}
+\textbf{MATERIA:} ANÁLISIS Y DISEÑO DE SISTEMAS I (INF-241)\par
+\vspace{2pt}
+\textbf{PARALELO:} ``B''\par
+\vspace{2pt}
+\textbf{DOCENTE:} M.Sc. PATRICIA SONIA TRINO CAMACHO\par
+\vfill
+LA PAZ -- BOLIVIA\par
+23/11/2026
+\end{titlepage}
+
+\tableofcontents
+\newpage
+
+%==================== INTRODUCCIÓN ====================
+\section*{Introducción}
+\addcontentsline{toc}{section}{Introducción}
+
+El comercio electrónico permite que una empresa venda sus productos a clientes de cualquier parte del mundo sin depender de una tienda física. Sin embargo, cuando una empresa empieza a vender fuera de su país aparecen necesidades que no existen en la venta local: mostrar precios en la moneda del comprador, presentar el sitio en su idioma, aceptar medios de pago internacionales, calcular costos de envío y aduana, emitir facturas que cumplan las normas tributarias de cada país, gestionar devoluciones y reembolsos ante productos defectuosos, y disponer de estadísticas precisas sobre la demanda internacional.
+
+Cuando estas tareas se manejan con herramientas separadas (una tienda en línea simple, hojas de cálculo para los precios, plataformas distintas para los pagos y los envíos, y facturas elaboradas a mano), la información queda dispersa, aumentan los errores y se vuelve difícil saber en qué estado está cada pedido o cuáles son las mayores solicitudes de los clientes.
+
+Este documento presenta el análisis y diseño integral de un \textbf{Sistema de Comercio Electrónico Internacional}: una plataforma de comercio electrónico multinacional con soporte multimoneda y multilenguaje, organizada en los módulos de \textbf{Catálogo, Clientes, Pagos internacionales, Envíos, Facturación, Reportes y Estadísticas}, junto con un \textbf{Módulo de Seguridad independiente de la Administración del Sistema}. El informe cubre los 12 pasos metodológicos del análisis y diseño de sistemas, desde la identificación del problema hasta el diseño lógico y físico, la validación con usuarios, la documentación técnica, la matriz de trazabilidad bidireccional, los criterios de aceptación medibles y las conclusiones.
+
+%==================== 1 ====================
+\section{Identificación del problema}
+
+\subsection{Qué problema existe}
+Las empresas que venden en línea a varios países tienen dificultades para gestionar de forma integrada las ventas internacionales, el manejo de distintas monedas y los envíos globales. Los precios, los pagos, los envíos, las devoluciones por productos defectuosos y las facturas se administran en herramientas separadas, y los datos se transcriben manualmente de una a otra.
+
+\subsection{Por qué ocurre}
+\begin{itemize}
+\item El catálogo de productos se mantiene con un solo precio y un solo idioma, y las conversiones y traducciones se hacen manualmente.
+\item Los tipos de cambio cambian constantemente y no están conectados al precio mostrado ni al cobro.
+\item Cada país exige impuestos, documentos y plazos de entrega diferentes, y no existe un lugar central donde se apliquen estas reglas.
+\item La información de clientes, pedidos, pagos, devoluciones, envíos y facturas está en registros que no se comunican entre sí.
+\item Los operadores logísticos y las pasarelas de pago se gestionan por separado, cada uno con su propio portal.
+\item No existe un control estadístico estructurado que permita analizar las mayores solicitudes de los clientes ni filtrar reportes por país, tipo de venta e idioma.
+\end{itemize}
+
+\subsection{A quién afecta}
+\begin{center}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{3.4cm} Y}
+\toprule
+\encabezado \textbf{Afectado} & \textbf{Cómo le afecta}\\
+\midrule
+Clientes del exterior & Ven precios poco claros, no encuentran su moneda o idioma, no saben cuánto costará el envío final ni cuentan con un canal claro para devoluciones y reembolsos por productos defectuosos.\\
+Personal de ventas y catálogo & Debe actualizar precios y descripciones manualmente para cada país e idioma.\\
+Personal de logística & Prepara guías y documentos de envío a mano y consulta varios portales para saber el estado de cada paquete.\\
+Personal de facturación y contabilidad & Elabora facturas según la normativa de cada país y concilia manualmente pagos y reembolsos en distintas monedas.\\
+Gerencia & No cuenta con estadísticas confiables sobre las mayores solicitudes de clientes ni reportes segmentados por país, tipo de venta e idioma.\\
+La empresa & Pierde ventas por abandono de compra, asume costos por errores operativos y tiene riesgo de incumplir normas de seguridad y tributación.\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection{Consecuencias que produce}
+\begin{itemize}
+\item Retrasos en la atención de pedidos internacionales y en la resolución de reclamos por productos defectuosos.
+\item Errores de precio por conversiones de moneda desactualizadas o mal calculadas.
+\item Pedidos con direcciones, documentos o costos de envío incorrectos, que provocan devoluciones o retenciones en aduana.
+\item Pérdida de clientes por falta de idioma, moneda o medios de pago adecuados.
+\item Facturas emitidas con errores o fuera de plazo y reembolsos sin control estricto.
+\item Riesgos de seguridad cuando el control de credenciales y auditoría depende del mismo administrador operativo.
+\item Falta de estadísticas de demanda y reportes confiables segmentados por país, tipo de venta e idioma.
+\end{itemize}
+
+\subsection{Resumen del problema}
+\textbf{Problema central:} ¿Cómo analizar y diseñar un Sistema de Comercio Electrónico Internacional con soporte multimoneda y multilenguaje que permita gestionar de manera integrada, segura y trazable el catálogo, los clientes, los pagos internacionales, los envíos globales, las devoluciones por productos defectuosos, la facturación y las estadísticas empresariales, manteniendo la seguridad desacoplada de la administración del sistema?
+
+%==================== 2 ====================
+\section{Definición de objetivos}
+
+\subsection{Objetivo general}
+Analizar y diseñar una plataforma de comercio electrónico multinacional con soporte multimoneda y multilenguaje, que permita gestionar de manera integrada, segura y trazable el catálogo, los clientes, los pagos internacionales, los envíos, las devoluciones, la facturación y los reportes estadísticos, desde que el cliente elige un producto hasta que recibe su pedido y su factura.
+
+\subsection{Objetivos específicos}
+\begin{itemize}
+\item Analizar el funcionamiento actual de la venta internacional en línea (AS-IS) e identificar sus cuellos de botella y problemas operativos.
+\item Automatizar la presentación de precios en distintas monedas a partir de tipos de cambio actualizados y su congelamiento al registrar el pedido.
+\item Ofrecer el catálogo y la interfaz de compra en varios idiomas mediante estructura localizada.
+\item Integrar medios de pago internacionales mediante pasarelas de pago externas certificadas.
+\item Gestionar formalmente las devoluciones y controlar los reembolsos en casos de productos defectuosos o en mal estado, exigiendo evidencia, inspección y emisión de nota de crédito.
+\item Separar el módulo de Seguridad fuera de la Administración del Sistema, implementando hasheo criptográfico de contraseñas y auditoría inmutable independiente.
+\item Calcular el costo de envío (comparando peso físico y volumétrico) y los impuestos y aranceles aplicables según el país de destino antes de confirmar la compra.
+\item Integrar operadores logísticos para generar guías de envío y dar seguimiento a los despachos, y emitir facturas comerciales conforme a la normativa del país destino.
+\item Incorporar un módulo de estadísticas empresariales que identifique las mayores solicitudes de los clientes y genere reportes controlados por país, tipo de venta e idioma.
+\item Modelar los casos de uso detallados, el modelo de dominio, el modelo de datos (Relacional y ER), los DFD, los 15 diagramas UML, el diseño lógico/físico, la matriz de trazabilidad y los criterios de aceptación.
+\end{itemize}
+
+\subsection{Alcance y límites}
+\textbf{El sistema incluye:}
+\begin{itemize}
+\item Gestión del catálogo de productos con precios por moneda, descripciones por idioma, peso, dimensiones, código arancelario y stock.
+\item Registro y gestión de clientes de distintos países, con sus direcciones de envío y facturación.
+\item Carrito de compras y registro de pedidos internacionales clasificados por tipo de venta (minorista, mayorista o promocional).
+\item Cobro mediante pasarelas de pago internacionales, con registro de transacciones en moneda de cobro y moneda base, y control estricto de devoluciones y reembolsos por productos defectuosos.
+\item Cálculo de envío, impuestos y aranceles estimados; generación de guías y seguimiento (\textit{tracking}).
+\item Emisión de facturas comerciales y notas de crédito por venta.
+\item Módulo de Seguridad independiente de la Administración del Sistema, con hasheo de contraseñas, control de acceso por roles (RBAC) y auditoría inmutable.
+\item Estadísticas de la empresa (mayores solicitudes y productos más demandados por los clientes) y reportes controlados por país, tipo de venta e idioma.
+\end{itemize}
+
+\textbf{El sistema no incluye en esta versión:}
+\begin{itemize}
+\item Contabilidad general de la empresa.
+\item Gestión de compras a proveedores y manejo de inventario en almacenes múltiples (solo se controla el stock vendible y el aislamiento de productos defectuosos devueltos).
+\item Aplicación móvil independiente (se considera una posible interfaz futura).
+\item Sistemas de recomendación basados en inteligencia artificial.
+\item Operación interna propia de las pasarelas de pago ni de los operadores logísticos; el sistema solo se conecta con ellos mediante interfaces.
+\end{itemize}
+
+%==================== 3 ====================
+\section{Estudio de factibilidad}
+
+\subsection{Factibilidad técnica}
+El proyecto es técnicamente posible porque se apoya en tecnologías web ampliamente disponibles: un servidor de aplicaciones, una base de datos relacional transaccional con soporte de codificación internacional (UTF-8), un portal web accesible desde navegador y servicios externos que ofrecen interfaces de programación (APIs) para pagos, tipos de cambio y envíos.
+
+\begin{center}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{3.4cm} Y}
+\toprule
+\encabezado \textbf{Recurso} & \textbf{Disponibilidad y requerimiento}\\
+\midrule
+Hardware & Servidor de aplicaciones y de base de datos en clúster de alta disponibilidad (propio o en la nube) y equipos de trabajo con navegador web para el personal.\\
+Software & React/TypeScript en frontend, Java/Spring Boot en backend, base de datos relacional PostgreSQL, servidor DMZ Nginx con cifrado HTTPS/TLS 1.3 y librerías de hasheo \texttt{bcrypt}.\\
+Integraciones & Pasarela(s) de pago internacional, proveedor de tipos de cambio y operador(es) logístico(s) con API REST.\\
+Conectividad & Conexión estable a Internet con alta disponibilidad ($99.5\%$).\\
+Personal técnico & Desarrolladores, administrador de base de datos, administrador de parámetros y oficial de seguridad independiente.\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection{Factibilidad económica}
+\textbf{Costos principales:}
+\begin{itemize}
+\item Desarrollo del sistema (horas del equipo de análisis, diseño, programación y pruebas).
+\item Infraestructura: alojamiento en servidores o nube, dominio y certificados de seguridad.
+\item Comisiones de las pasarelas de pago por transacción y costos de los servicios de tipo de cambio y envíos.
+\item Capacitación del personal y mantenimiento del sistema.
+\end{itemize}
+
+\textbf{Beneficios esperados:}
+\begin{itemize}
+\item Acceso a nuevos mercados internacionales las 24 horas sin necesidad de abrir tiendas físicas.
+\item Eliminación de pérdidas financieras por desfase cambiario, reembolsos indebidos y errores manuales en precios, envíos y facturas.
+\item Menor tiempo entre la compra y el despacho del pedido (de horas o días a segundos).
+\item Menos abandono de compras gracias a la presentación clara en la moneda, el idioma y los medios de pago del cliente.
+\item Estadísticas precisas sobre la demanda de clientes y reportes segmentados por país, tipo de venta e idioma para la toma de decisiones gerenciales.
+\end{itemize}
+
+Los beneficios (más ventas, control de pérdidas y mayor retención) justifican ampliamente los costos, ya que la inversión se concentra en un único sistema integrado.
+
+\subsection{Factibilidad operativa}
+Los usuarios del sistema ya trabajan con herramientas web (correo, hojas de cálculo, portales de proveedores), por lo que se espera una alta aceptación operativa. El sistema reemplaza tareas repetitivas y manuales y mantiene a cada rol con funciones claramente delimitadas, separando la administración operativa de la gestión de seguridad.
+
+\subsection{Factibilidad legal}
+\begin{itemize}
+\item \textbf{Protección de datos personales:} se respetan las normas de los países donde residen los clientes (como el Reglamento General de Protección de Datos -- GDPR en la Unión Europea) y las normas locales aplicables, protegiendo las credenciales mediante hasheo criptográfico irreversible.
+\item \textbf{Seguridad en pagos con tarjeta:} el sistema no almacena números completos de tarjetas ni códigos CVV; delega el cobro mediante tokens a pasarelas que cumplen el estándar PCI DSS.
+\item \textbf{Normativa tributaria:} la facturación y los impuestos sobre ventas (IVA, VAT u otros) se calculan y registran según el país de destino.
+\item \textbf{Normativa aduanera y de comercio exterior:} control de restricciones de productos por país, registro de códigos arancelarios (HS), aranceles y documentos de exportación e importación.
+\item \textbf{Protección al consumidor:} soporte para políticas de devolución por productos defectuosos o en mal estado, reembolsos trazables y notas de crédito según la normativa aplicable.
+\end{itemize}
+
+\subsection{Factibilidad temporal}
+El análisis y diseño completo se realiza dentro del plazo semestral de la asignatura. Para una implementación posterior, el proyecto se organiza en módulos independientes (Seguridad y Catálogo, luego Clientes, Pedidos y Pagos, luego Envíos, Devoluciones y Facturación, y finalmente Estadísticas y Reportes), lo que permite construir y validar partes del sistema progresivamente.
+
+\subsection{Conclusión de factibilidad}
+El proyecto es plenamente factible en los aspectos técnico, económico, operativo, legal y temporal.
+
+%==================== 4 ====================
+\section{Levantamiento de información}
+
+\textbf{Objetivo:} comprender cómo funciona actualmente la venta internacional en línea de una empresa y cómo se relacionan los catálogos, clientes, pagos, devoluciones, envíos, facturas y reportes estadísticos.
+
+\subsection{Técnicas utilizadas}
+\begin{center}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{3.4cm} Y Y}
+\toprule
+\encabezado \textbf{Técnica} & \textbf{Aplicación en el proyecto} & \textbf{Información que se obtiene}\\
+\midrule
+Entrevistas & Con el responsable de ventas, logística, facturación, seguridad y gerencia. & Cómo se fijan precios, cómo se atienden productos defectuosos, cómo se controla la seguridad y qué estadísticas requiere gerencia.\\
+Encuestas & A clientes internacionales y al personal operativo. & Monedas, idiomas y medios de pago preferidos; productos más solicitados; dificultades en devoluciones.\\
+Observación & Del proceso completo de una venta, desde el pedido hasta el despacho, la factura y la postventa. & Pasos reales, herramientas usadas, repetición de tareas y errores frecuentes.\\
+Revisión documental & De catálogos, listas de precios, facturas, guías de envío, reclamos de devolución y contratos con operadores. & Formatos, datos requeridos (códigos arancelarios, pesos, impuestos, tipos de venta) y reglas vigentes.\\
+Talleres con usuarios & Reuniones con los distintos roles para revisar el flujo de trabajo y priorizar necesidades. & Acuerdos sobre requisitos, separación de seguridad y validación de reportes.\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection{Temas y preguntas guía}
+\begin{itemize}
+\item \textbf{Catálogo:} ¿cuántos productos hay? ¿en qué monedas e idiomas se publican? ¿cómo se actualizan los precios y el stock?
+\item \textbf{Clientes y demanda:} ¿qué datos personales y fiscales se piden? ¿cuáles son las mayores solicitudes y productos más requeridos por los clientes?
+\item \textbf{Pagos y devoluciones:} ¿qué medios de pago se aceptan? ¿cómo se concilian cobros en distintas monedas? ¿qué procedimiento y evidencia se exigen para reembolsar productos malos o defectuosos?
+\item \textbf{Envíos:} ¿con qué operadores se trabaja? ¿cómo se calcula el costo por peso y volumen y el plazo estimado? ¿qué documentos aduaneros se necesitan?
+\item \textbf{Facturación y reportes:} ¿qué datos fiscales exige cada país? ¿cómo deben filtrarse los reportes por país, tipo de venta e idioma?
+\item \textbf{Seguridad independiente:} ¿cómo se separa la administración de parámetros del control de seguridad, hasheo de claves y auditoría?
+\end{itemize}
+
+\subsection{Fuentes de información}
+\begin{itemize}
+\item Personal de las áreas de ventas, logística, facturación, seguridad de la información y gerencia.
+\item Clientes internacionales y usuarios del sitio de venta.
+\item Documentos internos y documentación técnica de proveedores externos (pasarelas de pago, proveedores de divisas y operadores logísticos).
+\item Normativa tributaria, aduanera y de protección de datos de los países de destino.
+\end{itemize}
+
+%==================== 5 ====================
+\section{Análisis del sistema actual (AS-IS)}
+
+\subsection{Descripción del funcionamiento actual}
+En la situación actual, la empresa vende a clientes del exterior combinando varias herramientas independientes:
+
+\begin{enumerate}
+\item \textbf{Publicación de productos:} el personal publica el catálogo con un precio base y en un solo idioma. Para otros países se traducen los textos y se convierten los precios a mano.
+\item \textbf{Pedido del cliente:} el cliente envía su pedido por la tienda en línea simple, correo o mensajería. Los datos se copian manualmente a una hoja de cálculo.
+\item \textbf{Cobro:} el pago se recibe por transferencia, tarjeta u otro medio, a través de portales distintos. El responsable verifica manualmente el cobro y su moneda.
+\item \textbf{Envío:} el personal de logística consulta tarifas en el portal de cada operador, elige el servicio, prepara los documentos y genera la guía manualmente.
+\item \textbf{Seguimiento y devoluciones:} el estado del paquete se consulta en el portal del operador y, si llega un producto defectuoso, el reclamo y el reembolso se tramitan de forma informal por correo sin control de inventario dañado.
+\item \textbf{Facturación:} contabilidad elabora la factura a mano, aplicando el impuesto del país, y la envía al cliente.
+\item \textbf{Reportes:} la gerencia recibe cuadros armados uniendo datos de distintas hojas de cálculo, sin segmentación por tipo de venta ni idioma y sin métricas de demanda.
+\end{enumerate}
+
+\subsection{Procesos actuales}
+\begin{center}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{3.4cm} Y Y}
+\toprule
+\encabezado \textbf{Proceso} & \textbf{Responsable} & \textbf{Herramienta actual}\\
+\midrule
+Gestión del catálogo y precios & Ventas / catálogo & Tienda en línea simple y hojas de cálculo\\
+Registro de clientes y pedidos & Ventas & Correo, formularios y hojas de cálculo\\
+Cobro, conciliación y reembolsos & Administración / finanzas & Portales de pago, correo y extractos bancarios\\
+Cotización y despacho de envíos & Logística & Portales de operadores y documentos manuales\\
+Seguimiento y devoluciones & Logística / atención al cliente & Portales de operadores y correo electrónico\\
+Emisión de facturas & Contabilidad & Documentos elaborados a mano\\
+Reportes y estadísticas & Gerencia / administración & Hojas de cálculo aisladas\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection{Entradas y salidas del sistema actual}
+\begin{center}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{3.4cm} Y Y}
+\toprule
+\encabezado \textbf{Proceso} & \textbf{Entradas} & \textbf{Salidas}\\
+\midrule
+Catálogo & Datos del producto, costo, precio base, traducciones & Listado de productos con precio convertido manualmente\\
+Pedido & Datos del cliente, productos, dirección de entrega & Registro del pedido en hoja de cálculo\\
+Cobro y reembolso & Datos del pago, moneda, monto, reclamos por correo & Confirmación manual del cobro o transferencia de devolución\\
+Envío & Dirección, peso, dimensiones, país de destino & Guía de envío y documentos aduaneros\\
+Facturación & Datos fiscales, productos, impuestos del país & Factura emitida manualmente\\
+Reportes & Datos de varias hojas de cálculo & Resumen básico de ventas sin desglose por idioma o tipo de venta\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection{Problemas existentes}
+\begin{enumerate}
+\item Precios desactualizados o mal convertidos, por no existir conexión automática con los tipos de cambio.
+\item Catálogo sin traducciones consistentes entre idiomas.
+\item Costo final de la compra poco claro para el cliente (envío, impuestos y aranceles aparecen tarde).
+\item Medios de pago limitados y cobros difíciles de conciliar cuando son en monedas distintas.
+\item Falta de control formal en devoluciones por productos defectuosos o dañados, generando reembolsos sin evidencia o reingreso erróneo de mercadería mala al stock.
+\item Documentos de envío con datos faltantes o errados, que causan retrasos o retenciones en aduana.
+\item Facturas con errores de impuestos, de datos fiscales o emitidas con retraso.
+\item Mezcla de funciones entre la administración operativa y la seguridad del sistema.
+\item Reportes manuales que no permiten filtrar por país, tipo de venta e idioma ni identificar las mayores solicitudes de los clientes.
+\end{enumerate}
+
+\subsection{Duplicidad de tareas}
+\begin{itemize}
+\item Los datos del cliente y del pedido se escriben varias veces: en la hoja del pedido, en el portal de la guía de envío y en la plantilla de la factura.
+\item Los precios se mantienen y recalculan por separado para cada moneda en hojas de cálculo.
+\item Los estados de pago, envío y devolución se revisan en portales y correos distintos y se anotan manualmente.
+\end{itemize}
+
+\subsection{Retrasos y errores}
+\begin{itemize}
+\item Demora de entre 12 y 48 horas entre el pedido y el despacho por la verificación manual del pago y la preparación de documentos.
+\item Errores al transcribir direcciones internacionales, códigos postales, montos y datos fiscales.
+\item Errores de cálculo en conversión de moneda, peso volumétrico e impuestos de importación.
+\item Atención tardía de consultas sobre el estado del envío y reclamos por productos defectuosos.
+\end{itemize}
+
+\subsection{Herramientas de análisis del sistema actual}
+El funcionamiento del sistema actual se analiza y documenta mediante matrices de procesos, tablas de entradas/salidas, diagramas de flujo de datos y modelado de actividades para contrastar los cuellos de botella frente al modelo propuesto (TO-BE).
+
+%==================== 6 ====================
+\section{Determinación de requerimientos}
+
+\subsection{Actores del sistema}
+\begin{center}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{3.6cm} Y}
+\toprule
+\encabezado \textbf{Actor} & \textbf{Descripción}\\
+\midrule
+Cliente & Persona o empresa de cualquier país que consulta el catálogo, realiza pedidos, paga, recibe sus productos y factura, y registra solicitudes de devolución ante productos defectuosos.\\
+Gestor de Catálogo & Mantiene productos, categorías, precios por moneda, descripciones por idioma y stock vendible.\\
+Gestor de Pedidos & Revisa pedidos, atiende incidencias, evalúa evidencia de productos defectuosos y gestiona devoluciones y reembolsos.\\
+Responsable de Logística & Define los servicios de envío, genera guías, prepara los documentos de exportación y da seguimiento a los despachos.\\
+Responsable de Facturación & Revisa y emite facturas comerciales y notas de crédito según la normativa de cada país.\\
+Administrador del Sistema & Configura exclusivamente parámetros operativos del negocio: monedas, idiomas, países habilitados, tasas de impuestos y operadores logísticos. No tiene control sobre el módulo de seguridad ni sobre el hasheo de contraseñas.\\
+Oficial de Seguridad & Rol independiente encargado del módulo autónomo de Seguridad: administra cuentas, políticas de hasheo criptográfico, asignación de roles (RBAC), sesiones y revisión de la auditoría inmutable.\\
+Gerente & Consulta estadísticas de la empresa, analiza las mayores solicitudes de los clientes y emite reportes controlados por país, tipo de venta e idioma.\\
+Pasarela de Pagos (externo) & Servicio externo certificado que procesa los cobros con tarjeta u otros medios, ejecuta reembolsos y confirma o rechaza la operación.\\
+Operador Logístico (externo) & Empresa de transporte internacional que cotiza fletes, genera guías y proporciona el estado del envío.\\
+Servicio de Tipo de Cambio (externo) & Proveedor financiero externo que entrega los tipos de cambio actualizados respecto a la moneda base.\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection{Módulos del sistema}
+\begin{center}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{3.8cm} Y}
+\toprule
+\encabezado \textbf{Módulo} & \textbf{Responsabilidad}\\
+\midrule
+Catálogo & Administración de productos, categorías, precios por moneda, traducciones por idioma, disponibilidad y stock.\\
+Clientes & Registro y actualización de clientes internacionales, direcciones de envío y facturación, preferencias de moneda e idioma.\\
+Pedidos y carrito & Gestión del carrito de compras, clasificación por tipo de venta (minorista, mayorista, promocional), cálculo de desglose previo, confirmación y devoluciones por productos defectuosos.\\
+Pagos internacionales & Cobro mediante pasarelas, conversión y congelamiento de moneda, conciliación en moneda base y control estricto de reembolsos.\\
+Envíos & Cálculo de costo (peso físico/volumétrico) y plazo, generación de guías, documentos aduaneros y seguimiento.\\
+Facturación & Emisión de facturas comerciales y notas de crédito con impuestos según el país de destino.\\
+Administración de Parámetros & Configuración operativa de monedas, idiomas, países permitidos, reglas fiscales y tarifas logísticas, separada de la seguridad.\\
+Seguridad (Módulo Independiente) & Subsistema desacoplado de la Administración del Sistema encargado de autenticación, hasheo criptográfico de contraseñas (\texttt{bcrypt} con \textit{salt}), autorización por roles (RBAC), gestión de tokens JWT y auditoría inmutable.\\
+Reportes y Estadísticas & Panel de estadísticas de la empresa (mayores solicitudes de clientes y demanda por producto) y reportes controlados por país, tipo de venta, idioma, moneda y periodo.\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection{Requerimientos funcionales}
+Describen lo que el sistema debe hacer.
+
+\begin{longtable}{p{1.2cm} p{3.2cm} p{8.0cm} p{1.6cm}}
+\toprule
+\encabezado \textbf{ID} & \textbf{Requisito} & \textbf{Descripción} & \textbf{Prioridad}\\
+\midrule
+\endhead
+RF01 & Registrar producto & El sistema deberá capturar de forma estructurada el código (SKU), nombre base, categoría, imágenes, peso en kg, dimensiones, código arancelario y stock del producto. & Alta\\
+RF02 & Gestionar precios multimoneda & La plataforma permitirá definir el precio base (USD) y calcular o mantener el precio en las monedas habilitadas usando el tipo de cambio vigente. & Alta\\
+RF03 & Gestionar traducciones & El módulo permitirá registrar y mostrar el nombre y la descripción detallada del producto en cada idioma habilitado (ES, EN, PT). & Alta\\
+RF04 & Consultar catálogo & El sistema permitirá buscar y filtrar productos por categoría, nombre traducido y rango de precio en la moneda del cliente, validando disponibilidad y registrando métricas de consultas. & Alta\\
+RF05 & Registrar cliente & El sistema capturará los datos personales, correo único, país, idioma, moneda preferida y datos de identificación fiscal del cliente. & Alta\\
+RF06 & Gestionar direcciones & El cliente podrá registrar y mantener múltiples direcciones de envío y facturación con validación de código postal y país. & Media\\
+RF07 & Gestionar carrito & El sistema permitirá agregar, quitar y modificar cantidades de productos en el carrito, mostrando el subtotal actualizado en la moneda elegida. & Alta\\
+RF08 & Registrar pedido & El sistema confirmará el pedido registrando productos, cantidades, dirección de entrega, tipo de venta (\texttt{MINORISTA}, \texttt{MAYORISTA}, \texttt{PROMOCIONAL}), idioma de la operación, desglose de costos, moneda aplicada y estado inicial \texttt{CREADO}. & Alta\\
+RF09 & Calcular impuestos y aranceles & El motor de impuestos estimará los impuestos locales (IVA/VAT) y aranceles de importación según el país de destino y el código arancelario del producto. & Alta\\
+RF10 & Cotizar envío & El sistema consultará y mostrará opciones de envío con costo y plazo estimado según país de destino, peso físico y dimensiones del pedido. & Alta\\
+RF11 & Procesar pago & El sistema enviará la solicitud de cobro mediante token a la pasarela de pagos internacional y registrará el resultado (\texttt{APROBADO}, \texttt{RECHAZADO}, \texttt{PENDIENTE}) junto con su equivalente en moneda base. & Alta\\
+RF12 & Actualizar tipos de cambio & El sistema obtendrá y guardará periódicamente las tasas de cambio desde el proveedor externo, registrando su fecha de vigencia. & Alta\\
+RF13 & Controlar reembolsos & La plataforma permitirá registrar y procesar ante la pasarela la devolución total o parcial de un pago aprobado, validando el dictamen de devolución (especialmente en casos de productos defectuosos o en mal estado), el motivo, el tope del $100\%$ y la autorización correspondiente. & Alta\\
+RF14 & Generar guía de envío & Una vez pagado el pedido, el sistema solicitará al operador logístico la generación del número de guía único y las etiquetas de exportación. & Alta\\
+RF15 & Seguir envío & El sistema consultará y almacenará los cambios de estado del envío (\texttt{PENDIENTE}, \texttt{EN\_TRANSITO}, \texttt{EN\_ADUANA}, \texttt{ENTREGADO}, \texttt{DEVUELTO}) y los mostrará al cliente. & Alta\\
+RF16 & Emitir factura & El sistema generará automáticamente la factura comercial con numeración única, datos fiscales del cliente, desglose de impuestos y moneda de la operación. & Alta\\
+RF17 & Emitir nota de crédito & El módulo permitirá generar una nota de crédito asociada a una factura emitida cuando se apruebe una devolución o reembolso. & Media\\
+RF18 & Notificar al cliente & El sistema enviará notificaciones automáticas de confirmación de pedido, pago, guía de envío, factura y resolución de devoluciones redactadas en el idioma preferido del cliente. & Media\\
+RF19 & Gestionar devoluciones por productos defectuosos & El sistema permitirá registrar solicitudes de devolución de pedidos entregados tipificando la causal (\texttt{PRODUCTO\_DEFECTUOSO}, daño en transporte o error de envío), adjuntando evidencia, ejecutando inspección de calidad, aislando las unidades malas fuera del stock vendible y disparando el reembolso controlado. & Alta\\
+RF20 & Generar reportes con control multidimensional & Dispondrá de reportes operativos y gerenciales de ventas, pagos, devoluciones, envíos y facturación con filtros obligatorios y combinables por \textbf{país}, \textbf{tipo de venta}, \textbf{idioma}, moneda y rango de fechas. & Alta\\
+RF21 & Gestionar seguridad, usuarios y hasheo & El módulo independiente de Seguridad permitirá al Oficial de Seguridad gestionar usuarios, asignar roles (RBAC), aplicar hasheo criptográfico irreversible (\texttt{bcrypt} con \textit{salt}) a todas las contraseñas y activar o revocar accesos fuera de la administración operativa. & Alta\\
+RF22 & Configurar parámetros operativos & Permitirá al Administrador del Sistema configurar monedas, idiomas, países de destino permitidos, tasas de impuestos y operadores logísticos, sin acceso a contraseñas, políticas criptográficas ni borrado de auditoría. & Media\\
+RF23 & Registrar auditoría inmutable & El módulo de Seguridad registrará de forma inmutable quién realizó cada operación crítica, la fecha y hora exacta, la entidad afectada y el resultado. & Alta\\
+RF24 & Consultar estadísticas de empresa y demanda de clientes & El módulo analítico presentará estadísticas consolidadas de la empresa (volumen de ingresos en USD, tasa de devolución por defectos, desempeño por mercado) y el ranking de las mayores solicitudes y productos o requerimientos más demandados por los clientes. & Alta\\
+\bottomrule
+\end{longtable}
+
+\subsection{Requerimientos no funcionales}
+Describen las características de calidad del sistema con criterios medibles y verificables.
+
+\begin{longtable}{p{1.3cm} p{2.8cm} p{6.4cm} p{3.5cm}}
+\toprule
+\encabezado \textbf{ID} & \textbf{Categoría} & \textbf{Requisito} & \textbf{Cómo se verifica}\\
+\midrule
+\endhead
+RNF01 & Seguridad y Hasheo & Acceso con usuario y contraseña gestionado desde el módulo independiente de Seguridad (fuera de la Administración del Sistema). Todas las contraseñas se almacenan con hasheo criptográfico \texttt{bcrypt} (factor de costo 12 con \textit{salt} único), nunca en texto plano. Bloqueo tras 5 intentos fallidos y cierre de sesión a los 15 minutos de inactividad. & Pruebas de inicio de sesión con claves erróneas; inspección de la tabla \texttt{USUARIO} y verificación de segregación de permisos.\\
+RNF02 & Confidencialidad & Control de acceso basado en roles (RBAC) gestionado de forma autónoma por el módulo de Seguridad: cada rol accede únicamente a su módulo autorizado y el Administrador de Parámetros no puede alterar llaves ni logs de seguridad. Todo el tráfico viaja cifrado mediante HTTPS/TLS 1.3. & Pruebas de acceso cruzado por rol y verificación de certificados TLS.\\
+RNF03 & Seguridad de pagos & Cumplimiento con PCI DSS: el sistema jamás almacena números completos de tarjeta (PAN) ni códigos CVV; el cobro se delega mediante tokens transaccionales a la pasarela certificada. & Inspección del modelo de datos y logs de red.\\
+RNF04 & Integridad & Las operaciones financieras y comerciales (confirmación de pedido, registro de pago, descuento de stock, reembolso y emisión de factura) se ejecutan como transacciones atómicas (ACID). Si un paso falla, se revierte toda la operación sin dejar saldos ni estados inconsistentes. & Simulación de caída de conexión a mitad de un cobro o reembolso y revisión de base de datos.\\
+RNF05 & Disponibilidad & Disponibilidad mínima del $99.5\%$ en operación continua $24\times7$ para atender compradores en distintas zonas horarias. Las ventanas de mantenimiento se programan en horarios de menor tráfico global. & Monitoreo mensual de disponibilidad (\textit{uptime}) y registro de incidentes.\\
+RNF06 & Rendimiento & La consulta de catálogo con conversión multimoneda y traducción debe responder en menos de 2 segundos; el registro de pedido y procesamiento de pago en menos de 4 segundos, soportando al menos 100 usuarios concurrentes. & Pruebas de carga y estrés sobre los servicios de catálogo y pago.\\
+RNF07 & Internacio-\newline nalización & Soporte nativo UTF-8 para múltiples idiomas, símbolos monetarios (ISO 4217), formatos de fecha, separadores decimales y estructuras de dirección postal internacional sin modificar el código fuente. & Pruebas cambiando entre Español, Inglés y Portugués con monedas BOB, USD, EUR y BRL.\\
+RNF08 & Trazabilidad & Toda operación crítica (pagos, reembolsos por defectos, emisión de facturas, cambios de precios y gestión de usuarios) registra usuario, fecha/hora, entidad, identificador y resultado. Estos registros no pueden editarse ni borrarse desde la aplicación ni por el administrador. & Revisión de permisos e inmutabilidad en la tabla \texttt{AUDITORIA}.\\
+RNF09 & Escalabilidad & Incorporar un nuevo país de destino, un nuevo idioma o una nueva moneda solo debe requerir configurar sus parámetros e impuestos en las tablas maestras, sin reescribir ni recompilar el sistema. & Prueba de alta de una nueva moneda y país desde el módulo de parámetros.\\
+RNF10 & Mantenibilidad & Código estructurado en paquetes y capas independientes (presentación, aplicación, dominio, persistencia, seguridad desacoplada e integraciones) con documentación técnica actualizada. & Revisión del diagrama de paquetes, componentes y estándares de código.\\
+RNF11 & Interoperabilidad & La comunicación con la pasarela de pagos, el operador logístico y el proveedor de tipo de cambio emplea interfaces REST/JSON documentadas, con tiempo máximo de espera (\textit{timeout}) de 15 segundos y hasta 3 reintentos controlados con idempotencia. & Pruebas de integración con servicios simulados (\textit{mocks}) y simulación de \textit{timeout}.\\
+RNF12 & Usabilidad & Pantallas con diseño uniforme, validación de campos en tiempo real (formatos de correo, código postal, montos mayores a cero) y mensajes de error claros en el idioma del usuario. El flujo de compra completo se realiza en máximo 4 pasos. & Pruebas de usabilidad con usuarios finales y personal operativo.\\
+RNF13 & Compatibilidad & El portal web debe funcionar correctamente en las versiones actuales de los navegadores más utilizados (Chrome, Firefox, Edge, Safari) tanto en pantallas de escritorio como en dispositivos móviles (\textit{responsive}). & Pruebas de visualización en distintos navegadores y resoluciones.\\
+RNF14 & Respaldo y recuperación & Copia de seguridad automática diaria de la base de datos transaccional con retención de 30 días y capacidad de restauración completa en un tiempo máximo (RTO) menor a 2 horas. & Ejecución de prueba de restauración en entorno de contingencia.\\
+\bottomrule
+\end{longtable}
+
+\subsection{Reglas de negocio}
+
+\subsubsection{Sobre catálogo y precios}
+\begin{itemize}
+\item \textbf{RN01:} Todo producto tiene un precio base en la moneda base del sistema (USD) y solo se muestra al cliente si está activo, tiene stock mayor a cero y cuenta con descripción en el idioma seleccionado o en el idioma por defecto.
+\item \textbf{RN02:} El precio mostrado en otra moneda se calcula con el tipo de cambio vigente y se congela en el pedido al momento de su confirmación para evitar alteraciones por fluctuaciones cambiarias posteriores.
+\item \textbf{RN03:} Un tipo de cambio tiene fecha de vigencia (máximo 24 horas); si el proveedor externo no responde dentro del plazo definido, el sistema conserva la última tasa válida y emite una alerta al administrador.
+\end{itemize}
+
+\subsubsection{Sobre clientes y pedidos}
+\begin{itemize}
+\item \textbf{RN04:} Todo cliente se identifica de forma única por su correo electrónico y puede registrar múltiples direcciones (de envío y de facturación) y realizar múltiples pedidos.
+\item \textbf{RN05:} Un pedido pertenece a un solo cliente, registra obligatoriamente su tipo de venta e idioma de operación, y tiene siempre un estado definido que solo avanza en el orden establecido (\texttt{CREADO} $\rightarrow$ \texttt{PAGADO} $\rightarrow$ \texttt{PREPARADO} $\rightarrow$ \texttt{ENVIADO} $\rightarrow$ \texttt{ENTREGADO}, o hacia \texttt{CANCELADO} o \texttt{DEVUELTO}).
+\item \textbf{RN06:} No se puede confirmar un pedido sin una dirección de entrega válida en un país habilitado ni con productos sin disponibilidad de stock suficiente.
+\item \textbf{RN07:} Antes de pagar, el cliente debe visualizar obligatoriamente el desglose completo del total en su moneda seleccionada: subtotal de productos, impuestos/aranceles estimados y costo de envío.
+\end{itemize}
+
+\subsubsection{Sobre pagos, devoluciones y reembolsos}
+\begin{itemize}
+\item \textbf{RN08:} Un pedido solo puede pasar a preparación y despacho logístico cuando la pasarela de pagos confirma la operación con estado \texttt{APROBADO}.
+\item \textbf{RN09:} Todo pago aprobado se registra en la moneda en que fue cobrado al cliente, guardando simultáneamente su monto equivalente en la moneda base de la empresa (USD) y la referencia única de la pasarela.
+\item \textbf{RN10:} La suma de los reembolsos asociados a un pago nunca puede superar el $100\%$ del monto originalmente pagado, y todo reembolso exige registrar el motivo, la evidencia de respaldo y contar con autorización del Gestor de Pedidos.
+\item \textbf{RN11:} Por cumplimiento normativo, el sistema jamás almacena el número completo de la tarjeta ni el código de seguridad (CVV).
+\item \textbf{RN19:} Toda devolución por producto defectuoso o en mal estado requiere evidencia comprobable e inspección de calidad; una vez validado el defecto, las unidades afectadas se marcan como stock no vendible (cuarentena/baja) para evitar su reventa y se habilita obligatoriamente el reembolso controlado y la emisión de nota de crédito.
+\end{itemize}
+
+\subsubsection{Sobre envíos}
+\begin{itemize}
+\item \textbf{RN12:} No se permite registrar ni despachar pedidos hacia países no habilitados o que contengan productos restringidos para importación en el destino.
+\item \textbf{RN13:} Todo envío despachado debe tener asignado un operador logístico y un número de guía (\textit{tracking}) único asociado al pedido.
+\item \textbf{RN14:} Para envíos internacionales que requieren despacho aduanero, no se puede generar la guía definitiva sin contar con el peso, dimensiones y código arancelario de los productos.
+\end{itemize}
+
+\subsubsection{Sobre facturación}
+\begin{itemize}
+\item \textbf{RN15:} Toda venta con pago aprobado genera una única factura comercial con numeración correlativa irrepetible, emitida con los datos fiscales del cliente y las reglas tributarias del país correspondiente.
+\item \textbf{RN16:} Una factura emitida es inmutable (no se puede editar ni eliminar físicamente); cualquier anulación o ajuste por devolución o reembolso debe respaldarse mediante la emisión de una nota de crédito vinculada.
+\end{itemize}
+
+\subsubsection{Sobre control y seguridad independiente}
+\begin{itemize}
+\item \textbf{RN17:} Todas las operaciones críticas (registro de pagos, aprobación de reembolsos por defectos, emisión/anulación de facturas, cambios de precios y gestión de accesos) quedan registradas de forma inmutable en la tabla de auditoría.
+\item \textbf{RN18:} Un usuario desactivado no puede autenticarse ni operar en el sistema, pero todo su historial de auditoría se conserva íntegro.
+\item \textbf{RN20:} La seguridad del sistema (gestión de credenciales con hasheo \texttt{bcrypt}, asignación de roles RBAC y control de auditoría) reside en un módulo independiente fuera de la Administración de Parámetros; el Administrador del Sistema no puede ver contraseñas, modificar permisos de seguridad ni alterar registros de auditoría.
+\end{itemize}
+
+%==================== 7 ====================
+\section{Modelado del sistema propuesto (TO-BE)}
+
+\subsection{Descripción general de la solución}
+La solución propuesta es una plataforma web de comercio electrónico multinacional con una base de datos relacional centralizada. Todos los módulos comparten la misma información transaccional, manteniendo el subsistema de Seguridad desacoplado de la Administración operativa para garantizar segregación de funciones.
+
+La plataforma incorpora cuatro capacidades principales:
+\begin{itemize}
+\item \textbf{Multimoneda:} el cliente elige su moneda preferida y visualiza precios unitarios, impuestos, costo de envío y total en ella, calculados con tipos de cambio actualizados automáticamente y congelados al confirmar la orden.
+\item \textbf{Multilenguaje:} el catálogo de productos, las notificaciones y la interfaz de usuario se presentan en el idioma seleccionado por el cliente.
+\item \textbf{Integración con servicios externos:} pasarelas de pago internacionales, operadores logísticos globales y proveedor de tipos de cambio se conectan mediante adaptadores e interfaces de integración estandarizadas.
+\item \textbf{Control postventa y analítica:} gestión trazable de devoluciones por productos defectuosos con reembolsos controlados, junto a estadísticas de mayores solicitudes de clientes y reportes filtrados por país, tipo de venta e idioma.
+\end{itemize}
+
+\subsection{Flujo propuesto de una venta}
+\begin{enumerate}
+\item El cliente ingresa al sitio, elige su idioma y moneda, y consulta el catálogo localizado (registrándose la demanda por producto).
+\item Agrega productos al carrito y registra o selecciona su dirección internacional de envío.
+\item El sistema calcula automáticamente el costo de envío, los impuestos y aranceles, y muestra el desglose total en la moneda del cliente.
+\item El cliente confirma el pedido (clasificado por tipo de venta e idioma) y realiza el pago mediante la pasarela de pagos internacional.
+\item Al confirmarse el pago aprobado, el sistema marca el pedido como \texttt{PAGADO}, emite la factura comercial y habilita el pedido para logística.
+\item Logística genera la guía y los documentos de exportación a través de la integración con el operador logístico.
+\item El sistema notifica al cliente en su idioma el número de guía y su factura emitida.
+\item El estado del envío (incluyendo su paso y liberación por aduana) se actualiza hasta la entrega final; en caso de producto defectuoso, se activa el flujo de devolución y reembolso controlado.
+\item La gerencia consulta estadísticas de mayores solicitudes de clientes y reportes consolidados por país, tipo de venta e idioma.
+\end{enumerate}
+
+\subsection{Casos de uso identificados}
+Los casos de uso del sistema propuesto se resumen en la siguiente tabla y se representan gráficamente en el diagrama D01.
+
+\begin{longtable}{p{1.0cm} p{2.8cm} p{2.6cm} p{2.4cm} p{2.9cm} p{1.5cm}}
+\toprule
+\encabezado \textbf{ID} & \textbf{Caso de uso} & \textbf{Actor principal} & \textbf{Actor secundario} & \textbf{Objetivo} & \textbf{Req.}\\
+\midrule
+\endhead
+CU01 & Gestionar catálogo y precios & Gestor de Catálogo & Servicio de Tipo de Cambio & Mantener productos, traducciones y precios multimoneda & RF01--RF04, RF12\\
+CU02 & Registrar cliente & Cliente & -- & Crear cuenta de cliente y registrar sus direcciones & RF05, RF06\\
+CU03 & Gestionar carrito & Cliente & -- & Agregar o modificar ítems calculando subtotal en su moneda & RF07\\
+CU04 & Registrar pedido & Cliente & Operador Logístico & Cotizar envío e impuestos y confirmar pedido con tipo de venta & RF08--RF10\\
+CU05 & Procesar pago & Cliente & Pasarela de Pagos & Cobrar el pedido en la moneda del cliente y guardar equivalente & RF11\\
+CU06 & Controlar reembolso & Gestor de Pedidos & Pasarela de Pagos & Devolver total o parcialmente un pago ante defecto o cancelación & RF13\\
+CU07 & Generar guía de envío & Responsable de Logística & Operador Logístico & Emitir guía internacional y preparar despacho & RF14\\
+CU08 & Seguir envío & Cliente & Operador Logístico & Consultar el avance del paquete y paso por aduana & RF15\\
+CU09 & Emitir factura & Responsable de Facturación & -- & Generar factura comercial o nota de crédito de la venta & RF16, RF17\\
+CU10 & Notificar al cliente & Sistema & -- & Enviar avisos de pago, guía, factura y devolución en su idioma & RF18\\
+CU11 & Gestionar devoluciones & Gestor de Pedidos & Cliente & Evaluar productos defectuosos, aislar stock malo y autorizar reembolso & RF19\\
+CU12 & Generar reportes y estadísticas & Gerente & -- & Ver estadísticas de mayores solicitudes y reportes por país, tipo de venta e idioma & RF20, RF24\\
+CU13 & Configurar parámetros globales & Administrador del Sistema & -- & Mantener monedas, idiomas, países, impuestos y operadores & RF22\\
+CU14 & Gestionar seguridad y hasheo & Oficial de Seguridad & -- & Administrar usuarios, roles RBAC, hasheo \texttt{bcrypt} y auditoría & RF21, RF23\\
+\bottomrule
+\end{longtable}
+
+\subsection{Especificación detallada de casos de uso}
+Cada caso de uso identificado se especifica a continuación mediante una tabla estructurada con su actor principal, actor secundario, disparador, precondiciones, flujo principal, excepciones, postcondición y reglas de negocio relacionadas.
+
+\subsubsection*{CU01 -- Gestionar catálogo y precios}
+\begin{tabularx}{\textwidth}{>{\bfseries}p{3.6cm} Y}
+\toprule
+\encabezado Elemento & Descripción \\
+\midrule
+Actor principal & Gestor de Catálogo \\
+Actor secundario & Servicio de Tipo de Cambio \\
+Disparador & El gestor necesita dar de alta un nuevo producto, actualizar sus traducciones o sincronizar los precios por moneda. \\
+Precondiciones & Gestor de Catálogo autenticado con rol activo; monedas e idiomas habilitados en el sistema. \\
+Flujo principal & 1. El gestor selecciona la opción ``Gestionar catálogo''. \newline
+2. Ingresa o actualiza los datos maestros del producto: código único, categoría, peso en kg, dimensiones, código arancelario, stock disponible y precio base en USD. \newline
+3. Registra el nombre y la descripción del producto para cada idioma habilitado (\texttt{TraduccionProducto}). \newline
+4. El sistema consulta la tasa vigente en \texttt{TipoCambio} (actualizada desde el Servicio de Tipo de Cambio) y calcula o actualiza los registros de \texttt{PrecioProducto} para cada moneda habilitada. \newline
+5. El sistema valida que los campos obligatorios estén completos y que el precio y peso sean mayores a cero. \newline
+6. El sistema guarda los datos del producto, sus precios y traducciones, y registra la operación en auditoría. \\
+Excepciones & 2a. Código de producto duplicado: el sistema advierte que el código ya existe y no guarda el registro. \newline
+4a. Servicio de Tipo de Cambio no disponible: el sistema utiliza la última tasa vigente registrada y notifica la advertencia (RN03). \newline
+5a. Datos incompletos o sin traducción en idioma base: el producto se guarda como inactivo y no se muestra en la tienda (RN01). \\
+Postcondición & Producto registrado y actualizado con sus traducciones por idioma y precios por moneda listos para consulta. \\
+Reglas relacionadas & RN01, RN02, RN03, RN17 \\
+\bottomrule
+\end{tabularx}
+
+\vspace{0.3cm}
+\subsubsection*{CU02 -- Registrar cliente}
+\begin{tabularx}{\textwidth}{>{\bfseries}p{3.6cm} Y}
+\toprule
+\encabezado Elemento & Descripción \\
+\midrule
+Actor principal & Cliente \\
+Actor secundario & Ninguno \\
+Disparador & Una persona o empresa extranjera desea crear una cuenta en la plataforma o agregar una dirección de envío/facturación. \\
+Precondiciones & El país seleccionado por el cliente se encuentra habilitado en el sistema. \\
+Flujo principal & 1. El cliente elige la opción ``Registrarse'' en el portal web. \newline
+2. Ingresa sus nombres, apellidos, correo electrónico, contraseña, país de residencia, idioma preferido, moneda preferida y datos de identificación fiscal. \newline
+3. Registra al menos una dirección indicando tipo (envío o facturación), país, ciudad, línea de dirección y código postal. \newline
+4. El sistema valida el formato de los campos obligatorios y verifica que el correo electrónico no esté duplicado. \newline
+5. El módulo independiente de Seguridad aplica hasheo criptográfico (\texttt{bcrypt} con \textit{salt}) a la contraseña y el sistema guarda al cliente y sus direcciones asociadas. \newline
+6. Muestra mensaje de confirmación en el idioma elegido por el cliente. \\
+Excepciones & 4a. Correo electrónico ya registrado: el sistema rechaza la creación y ofrece la opción de iniciar sesión o recuperar clave. \newline
+4b. Formato de dirección o código postal inválido para el país indicado: el sistema resalta el campo erróneo y solicita corregirlo. \\
+Postcondición & Cliente y dirección registrados con credencial hasheada y disponibles para realizar pedidos internacionales. \\
+Reglas relacionadas & RN04, RN06, RN20 \\
+\bottomrule
+\end{tabularx}
+
+\vspace{0.3cm}
+\subsubsection*{CU03 -- Gestionar carrito}
+\begin{tabularx}{\textwidth}{>{\bfseries}p{3.6cm} Y}
+\toprule
+\encabezado Elemento & Descripción \\
+\midrule
+Actor principal & Cliente \\
+Actor secundario & Ninguno \\
+Disparador & El cliente navega por el catálogo y decide agregar, modificar la cantidad o eliminar productos de su carrito de compras. \\
+Precondiciones & Existen productos activos con stock disponible, traducciones y precios en la moneda seleccionada. \\
+Flujo principal & 1. El cliente consulta un producto en su idioma y moneda preferida y selecciona ``Agregar al carrito'' indicando la cantidad. \newline
+2. El sistema verifica que el stock disponible del producto cubra la cantidad solicitada. \newline
+3. El sistema incorpora el ítem al carrito obteniendo el precio unitario en la moneda activa del cliente y registra el interés para estadísticas de demanda. \newline
+4. Si el cliente modifica cantidades o cambia de moneda en el selector superior, el sistema recalcula automáticamente los precios unitarios y el subtotal del carrito. \newline
+5. El sistema muestra el resumen actualizado del carrito de compras. \\
+Excepciones & 2a. Cantidad solicitada supera el stock disponible: el sistema informa la cantidad máxima disponible y no permite excederla (RN06). \\
+Postcondición & Carrito de compras actualizado con productos validados y subtotal expresado en la moneda del cliente. \\
+Reglas relacionadas & RN01, RN02, RN06 \\
+\bottomrule
+\end{tabularx}
+
+\vspace{0.3cm}
+\subsubsection*{CU04 -- Registrar pedido}
+\begin{tabularx}{\textwidth}{>{\bfseries}p{3.6cm} Y}
+\toprule
+\encabezado Elemento & Descripción \\
+\midrule
+Actor principal & Cliente \\
+Actor secundario & Operador Logístico \\
+Disparador & El cliente decide confirmar la compra de los productos contenidos en su carrito. \\
+Precondiciones & Cliente autenticado; carrito con al menos un producto; dirección de entrega seleccionada. \\
+Flujo principal & 1. El cliente inicia la confirmación del pedido y selecciona su dirección de entrega internacional. \newline
+2. El sistema verifica que el país de destino y los productos no tengan restricciones aduaneras (RN12). \newline
+3. El sistema determina el tipo de venta aplicable (\texttt{MINORISTA}, \texttt{MAYORISTA} o \texttt{PROMOCIONAL}) y registra el idioma de la operación. \newline
+4. El sistema suma el peso y las dimensiones de los ítems, solicita al Operador Logístico la cotización del envío y calcula los impuestos y aranceles según país y código arancelario. \newline
+5. El sistema presenta al cliente el desglose completo en su moneda: subtotal de productos, impuestos/aranceles, costo de envío y total final (RN07). \newline
+6. El cliente confirma el pedido; el sistema reserva temporalmente el stock, congela los importes en la moneda seleccionada y guarda el pedido en estado \texttt{CREADO} con sus registros en \texttt{DetallePedido}. \\
+Excepciones & 2a. País o producto restringido: el sistema bloquea el registro del pedido y explica la restricción al cliente (RN12). \newline
+4a. Operador Logístico externo no responde: el sistema aplica la tarifa de envío por zona configurada localmente para no detener la venta. \\
+Postcondición & Pedido registrado en estado \texttt{CREADO} con su tipo de venta, idioma y desglose completo listo para el pago. \\
+Reglas relacionadas & RN02, RN05, RN06, RN07, RN12 \\
+\bottomrule
+\end{tabularx}
+
+\vspace{0.3cm}
+\subsubsection*{CU05 -- Procesar pago}
+\begin{tabularx}{\textwidth}{>{\bfseries}p{3.6cm} Y}
+\toprule
+\encabezado Elemento & Descripción \\
+\midrule
+Actor principal & Cliente \\
+Actor secundario & Pasarela de Pagos \\
+Disparador & El cliente procede a abonar un pedido que se encuentra en estado \texttt{CREADO}. \\
+Precondiciones & Pedido registrado en estado \texttt{CREADO}; monto total desglosado y tipo de cambio vigente. \\
+Flujo principal & 1. El cliente elige el medio de pago (tarjeta, transferencia o billetera digital) e ingresa sus credenciales en el componente seguro de pago. \newline
+2. El sistema valida que el pedido siga vigente y que el stock esté reservado. \newline
+3. El sistema envía la petición de cobro cifrada (con el token de pago, monto y moneda del pedido) a la Pasarela de Pagos internacional. \newline
+4. La Pasarela de Pagos procesa la transacción y devuelve la confirmación con estado \texttt{APROBADO} y su código de referencia. \newline
+5. El sistema registra el \texttt{Pago} en la moneda cobrada junto con su monto equivalente en la moneda base (USD), cambia el estado del pedido a \texttt{PAGADO}, descuenta en firme el stock y registra el evento en auditoría. \newline
+6. El sistema invoca la notificación al cliente (CU10) y habilita el despacho logístico y la facturación. \\
+Excepciones & 4a. Pago rechazado por la pasarela: el sistema registra el intento con estado \texttt{RECHAZADO}, mantiene el pedido en \texttt{CREADO}, informa el motivo al cliente y permite reintentar con otro medio de pago. \newline
+4b. Falla de comunicación o tiempo de espera agotado: el sistema revierte la transacción local (integridad atómica RNF04) y verifica el estado por referencia antes de volver a cobrar. \\
+Postcondición & Pago registrado como \texttt{APROBADO}, pedido en estado \texttt{PAGADO} y habilitado para envío y facturación. \\
+Reglas relacionadas & RN05, RN08, RN09, RN11, RN17 \\
+\bottomrule
+\end{tabularx}
+
+\vspace{0.3cm}
+\subsubsection*{CU06 -- Controlar reembolso}
+\begin{tabularx}{\textwidth}{>{\bfseries}p{3.6cm} Y}
+\toprule
+\encabezado Elemento & Descripción \\
+\midrule
+Actor principal & Gestor de Pedidos \\
+Actor secundario & Pasarela de Pagos \\
+Disparador & Se aprueba una devolución por producto defectuoso/malo (CU11) o la cancelación de un pedido que ya había sido pagado. \\
+Precondiciones & Existe un \texttt{Pago} en estado \texttt{APROBADO}; dictamen de devolución aprobado (si corresponde a producto defectuoso); el Gestor de Pedidos cuenta con permisos de autorización. \\
+Flujo principal & 1. El gestor selecciona el pedido, el dictamen de devolución y su pago asociado. \newline
+2. Ingresa el monto a reembolsar (total o parcial según los ítems defectuosos), la causal (\texttt{PRODUCTO\_DEFECTUOSO}, daño en tránsito o cancelación) y la justificación documentada. \newline
+3. El sistema verifica que la suma de reembolsos no supere el $100\%$ del saldo pagado disponible (RN10) y que exista evidencia de respaldo (RN19). \newline
+4. El sistema envía la instrucción de reembolso a la Pasarela de Pagos referenciando la transacción original. \newline
+5. La pasarela confirma la devolución de los fondos; el sistema guarda el registro en \texttt{Reembolso} con estado \texttt{APROBADO}, actualiza el estado del pago a \texttt{REEMBOLSADO} y dispara la emisión de la nota de crédito (CU09). \newline
+6. Se guarda la traza inmutable en auditoría y se notifica al cliente en su idioma (CU10). \\
+Excepciones & 2a. Motivo o evidencia faltante en reclamo de producto defectuoso: el sistema impide continuar hasta documentar el respaldo (RN19). \newline
+3a. Monto supera lo pagado: el sistema rechaza la operación y muestra el monto máximo reembolsable (RN10). \newline
+4a. Pasarela rechaza el reembolso: se registra el error técnico para reintento sin alterar el saldo del pago. \\
+Postcondición & Reembolso controlado y ejecutado, vinculado al pago original, respaldado con nota de crédito y auditado. \\
+Reglas relacionadas & RN10, RN16, RN17, RN19 \\
+\bottomrule
+\end{tabularx}
+
+\vspace{0.3cm}
+\subsubsection*{CU07 -- Generar guía de envío}
+\begin{tabularx}{\textwidth}{>{\bfseries}p{3.6cm} Y}
+\toprule
+\encabezado Elemento & Descripción \\
+\midrule
+Actor principal & Responsable de Logística \\
+Actor secundario & Operador Logístico \\
+Disparador & Un pedido pasa a estado \texttt{PAGADO} y se encuentra listo para preparación y despacho internacional. \\
+Precondiciones & Pedido en estado \texttt{PAGADO}; dirección de entrega internacional y datos aduaneros de los productos completos. \\
+Flujo principal & 1. El responsable de logística selecciona el pedido pagado en el panel de envíos. \newline
+2. El sistema valida que el pedido cumpla todos los requisitos de despacho y documentación de exportación (RN14). \newline
+3. El sistema envía los datos del destinatario, peso, dimensiones y detalle de mercancía al Operador Logístico externo. \newline
+4. El Operador Logístico genera el despacho y retorna el número de guía único, la etiqueta de envío y la fecha estimada de entrega. \newline
+5. El sistema crea el registro en \texttt{Envio} con estado \texttt{EN\_TRANSITO}, actualiza el pedido a \texttt{PREPARADO} / \texttt{ENVIADO} e invoca el envío de la notificación al cliente (CU10). \\
+Excepciones & 2a. Datos de exportación incompletos (falta código arancelario o peso): el sistema bloquea la emisión de la guía e indica qué dato falta completar (RN14). \newline
+3a. Servicio del Operador Logístico no disponible: el sistema informa el error y permite reintentar la generación sin duplicar el envío. \\
+Postcondición & Guía de envío única registrada y paquete despachado en tránsito internacional. \\
+Reglas relacionadas & RN05, RN08, RN13, RN14 \\
+\bottomrule
+\end{tabularx}
+
+\vspace{0.3cm}
+\subsubsection*{CU08 -- Seguir envío}
+\begin{tabularx}{\textwidth}{>{\bfseries}p{3.6cm} Y}
+\toprule
+\encabezado Elemento & Descripción \\
+\midrule
+Actor principal & Cliente \\
+Actor secundario & Operador Logístico \\
+Disparador & El cliente consulta el estado de su paquete o el Operador Logístico reporta un avance de seguimiento (tránsito, ingreso a aduana, liberación o entrega). \\
+Precondiciones & Existe un registro de \texttt{Envio} con número de guía asignado. \\
+Flujo principal & 1. El sistema recibe actualizaciones del Operador Logístico o el cliente selecciona ``Seguir envío'' en su pedido. \newline
+2. El sistema consulta el estado actual asociado al número de guía (\texttt{EN\_TRANSITO}, \texttt{EN\_ADUANA}, \texttt{ENTREGADO} o \texttt{DEVUELTO}). \newline
+3. Si el paquete ingresa a revisión aduanera en el país de destino, el estado del envío cambia a \texttt{EN\_ADUANA}; una vez liberado, retorna a \texttt{EN\_TRANSITO}. \newline
+4. Cuando el operador confirma la recepción final, el envío y el pedido pasan a estado \texttt{ENTREGADO}. \newline
+5. El sistema muestra al cliente la línea de tiempo actualizada en su propio idioma. \\
+Excepciones & 3a. Importación rechazada por la aduana de destino: el envío pasa a estado \texttt{DEVUELTO} y se notifica a gestión de pedidos para tramitar la incidencia. \\
+Postcondición & Estado del envío y del pedido actualizados conforme al avance real del operador logístico. \\
+Reglas relacionadas & RN05, RN13 \\
+\bottomrule
+\end{tabularx}
+
+\vspace{0.3cm}
+\subsubsection*{CU09 -- Emitir factura}
+\begin{tabularx}{\textwidth}{>{\bfseries}p{3.6cm} Y}
+\toprule
+\encabezado Elemento & Descripción \\
+\midrule
+Actor principal & Responsable de Facturación \\
+Actor secundario & Ninguno \\
+Disparador & Se confirma el pago de un pedido (emisión de factura) o se aprueba un reembolso/devolución (emisión de nota de crédito). \\
+Precondiciones & Pedido con pago en estado \texttt{APROBADO}; datos fiscales del cliente y reglas de impuestos del país configurados. \\
+Flujo principal & 1. El sistema o el responsable de facturación inicia la emisión tributaria para el pedido pagado. \newline
+2. El sistema recupera los datos del pedido, los datos fiscales del cliente y el desglose de impuestos calculado para el país de destino. \newline
+3. Genera un número de factura único y correlativo. \newline
+4. Registra la \texttt{Factura} con fecha actual, país, moneda, total y estado \texttt{EMITIDA}. \newline
+5. Registra la operación en auditoría e invoca la notificación al cliente adjuntando la factura (CU10). \newline
+6. (Flujo de ajuste): Si se trata de un reembolso aprobado, el sistema emite una Nota de Crédito vinculada a la factura original sin borrar ni sobrescribir el documento previo (RN16). \\
+Excepciones & 2a. Datos fiscales del cliente incompletos para ese país: el sistema detiene la emisión y solicita completar la identificación fiscal. \\
+Postcondición & Factura comercial (o nota de crédito) emitida con número único, registrada en auditoría y enviada al cliente. \\
+Reglas relacionadas & RN15, RN16, RN17 \\
+\bottomrule
+\end{tabularx}
+
+\vspace{0.3cm}
+\subsubsection*{CU10 -- Notificar al cliente}
+\begin{tabularx}{\textwidth}{>{\bfseries}p{3.6cm} Y}
+\toprule
+\encabezado Elemento & Descripción \\
+\midrule
+Actor principal & Sistema \\
+Actor secundario & Ninguno \\
+Disparador & Se completa un hito clave del proceso: confirmación de pago (CU05), generación de guía (CU07), emisión de factura (CU09) o resolución de devolución/reembolso (CU11/CU06). \\
+Precondiciones & Cliente registrado con correo electrónico válido e idioma preferido configurado. \\
+Flujo principal & 1. El sistema identifica el evento disparador y consulta el idioma preferido del cliente. \newline
+2. Selecciona la plantilla de mensaje traducida al idioma del cliente. \newline
+3. Inserta los datos dinámicos de la operación (número de pedido, monto y moneda pagada, número de guía, factura emitida o resolución de devolución). \newline
+4. Envía la notificación al correo del cliente y deja constancia del envío. \\
+Excepciones & 4a. Falla temporal en el servidor de correo: el sistema encola el mensaje para reintento automático sin afectar la transacción principal. \\
+Postcondición & Cliente informado en su propio idioma sobre el avance de su compra o reclamo internacional. \\
+Reglas relacionadas & RN01, RN13, RN15 \\
+\bottomrule
+\end{tabularx}
+
+\vspace{0.3cm}
+\subsubsection*{CU11 -- Gestionar devoluciones}
+\begin{tabularx}{\textwidth}{>{\bfseries}p{3.6cm} Y}
+\toprule
+\encabezado Elemento & Descripción \\
+\midrule
+Actor principal & Gestor de Pedidos \\
+Actor secundario & Cliente \\
+Disparador & El cliente reporta un producto defectuoso o en mal estado tras recibir su pedido, o el paquete retorna por rechazo en aduana. \\
+Precondiciones & Pedido en estado \texttt{ENTREGADO} o envío en estado \texttt{DEVUELTO}. \\
+Flujo principal & 1. El cliente o el gestor registra la solicitud de devolución indicando el pedido, los ítems afectados, la causal (\texttt{PRODUCTO\_DEFECTUOSO}, daño en tránsito o error de envío) y adjunta evidencia fotográfica o informe. \newline
+2. El Gestor de Pedidos verifica el plazo de garantía, revisa la evidencia e inspecciona el estado físico del producto reportado. \newline
+3. Si se comprueba que el producto está malo o defectuoso, el gestor aprueba la devolución; el sistema cambia el estado del pedido a \texttt{DEVUELTO} y marca las unidades dañadas fuera del stock vendible (cuarentena/baja) para impedir su reventa (RN19). \newline
+4. El sistema incluye e inicia el caso de uso ``Controlar reembolso'' (CU06) para reintegrar el importe al cliente y generar la nota de crédito. \\
+Excepciones & 1a. Solicitud sin evidencia en caso de producto defectuoso: el sistema solicita adjuntar el respaldo antes de enviar a evaluación. \newline
+3a. Solicitud fuera de plazo o producto sin defecto comprobable: el gestor rechaza la devolución registrando el dictamen y se notifica al cliente (CU10). \\
+Postcondición & Devolución evaluada y resuelta, stock defectuoso aislado, pedido en estado \texttt{DEVUELTO} y reembolso controlado ejecutado. \\
+Reglas relacionadas & RN05, RN10, RN17, RN19 \\
+\bottomrule
+\end{tabularx}
+
+\vspace{0.3cm}
+\subsubsection*{CU12 -- Generar reportes y estadísticas}
+\begin{tabularx}{\textwidth}{>{\bfseries}p{3.6cm} Y}
+\toprule
+\encabezado Elemento & Descripción \\
+\midrule
+Actor principal & Gerente \\
+Actor secundario & Ninguno \\
+Disparador & La gerencia requiere ver estadísticas de la empresa, conocer cuáles son las mayores solicitudes de los clientes o emitir reportes segmentados. \\
+Precondiciones & Gerente autenticado con rol autorizado para consultas gerenciales. \\
+Flujo principal & 1. El gerente accede al módulo de Reportes y Estadísticas y elige entre el tablero estadístico de empresa o la generación de reportes detallados (ventas, pagos, envíos, devoluciones por defectos o facturación). \newline
+2. En el tablero de estadísticas, el sistema despliega los productos más vendidos, las mayores solicitudes y búsquedas frecuentes de los clientes, la tasa de devoluciones por defectos y la evolución de ingresos en USD. \newline
+3. Para reportes específicos, el gerente aplica filtros combinables de control obligatorio: \textbf{país de destino}, \textbf{tipo de venta} (\texttt{MINORISTA}, \texttt{MAYORISTA}, \texttt{PROMOCIONAL}), \textbf{idioma} (\texttt{ES}, \texttt{EN}, \texttt{PT}), moneda y rango de fechas. \newline
+4. El sistema consulta la base de datos centralizada, totaliza los importes en moneda original y en moneda base (USD), presenta el informe en pantalla y permite su exportación. \\
+Excepciones & 1a. Usuario sin rol de Gerente: el sistema bloquea el acceso y registra el intento en auditoría (RNF02). \newline
+3a. Rango de fechas o combinación de filtros sin registros: el sistema informa que no existen datos para ese criterio. \\
+Postcondición & Estadísticas de demanda empresarial y reportes segmentados por país, tipo de venta e idioma generados en tiempo real. \\
+Reglas relacionadas & RN05, RN09, RN17 \\
+\bottomrule
+\end{tabularx}
+
+\vspace{0.3cm}
+\subsubsection*{CU13 -- Configurar parámetros globales}
+\begin{tabularx}{\textwidth}{>{\bfseries}p{3.6cm} Y}
+\toprule
+\encabezado Elemento & Descripción \\
+\midrule
+Actor principal & Administrador del Sistema \\
+Actor secundario & Ninguno \\
+Disparador & Se requiere habilitar una nueva moneda, idioma, país de destino, tasa de impuesto o parámetro de operador logístico. \\
+Precondiciones & Administrador del Sistema autenticado; sin acceso a políticas de seguridad ni contraseñas (RN20). \\
+Flujo principal & 1. El administrador accede al módulo de Administración de Parámetros. \newline
+2. Habilita o actualiza monedas (ISO 4217), idiomas, países permitidos, porcentajes de impuestos/aranceles por país y tarifas de operadores externos. \newline
+3. El sistema valida que los porcentajes y códigos estén dentro de los rangos válidos. \newline
+4. Guarda los cambios en las tablas paramétricas y el módulo independiente de Seguridad asienta un registro inmutable en \texttt{Auditoria}. \\
+Excepciones & 2a. Intento de acceder a cuentas, contraseñas o configuración de seguridad: el módulo de Seguridad bloquea la petición y audita el evento (RN20). \newline
+3a. Parámetro duplicado o fuera de rango: el sistema rechaza el guardado e informa el error. \\
+Postcondición & Parámetros operativos de negocio actualizados y auditados sin comprometer la seguridad. \\
+Reglas relacionadas & RN03, RN12, RN17, RN20 \\
+\bottomrule
+\end{tabularx}
+
+\vspace{0.3cm}
+\subsubsection*{CU14 -- Gestionar seguridad y hasheo}
+\begin{tabularx}{\textwidth}{>{\bfseries}p{3.6cm} Y}
+\toprule
+\encabezado Elemento & Descripción \\
+\midrule
+Actor principal & Oficial de Seguridad \\
+Actor secundario & Ninguno \\
+Disparador & Ingresa, cambia de cargo o se retira un empleado, se requiere rotar claves o auditar accesos desde el módulo independiente de Seguridad. \\
+Precondiciones & Oficial de Seguridad autenticado en el subsistema autónomo de Seguridad. \\
+Flujo principal & 1. El Oficial de Seguridad accede al panel independiente de Seguridad (fuera de la Administración de Parámetros). \newline
+2. Crea o modifica un \texttt{Usuario}, le asigna su \texttt{RolUsuario} bajo principio de mínimo privilegio y define su estado (\texttt{activo = true/false}). \newline
+3. Cuando se registra o restablece una contraseña, el módulo aplica hasheo criptográfico irreversible (\texttt{bcrypt} con \textit{salt} aleatorio) antes de persistir el atributo \texttt{clave\_hash}. \newline
+4. El Oficial de Seguridad consulta y verifica la integridad de los registros inmutables en \texttt{Auditoria}. \newline
+5. El sistema guarda los cambios y asienta la traza de seguridad correspondiente. \\
+Excepciones & 2a. Login de usuario duplicado: el sistema rechaza el registro e informa el conflicto. \newline
+2b. Intento de eliminar físicamente un usuario con historial: el sistema impide el borrado y aplica únicamente desactivación lógica (RN18). \\
+Postcondición & Usuarios, roles RBAC y contraseñas hasheadas actualizados bajo control independiente y auditable. \\
+Reglas relacionadas & RN17, RN18, RN20 \\
+\bottomrule
+\end{tabularx}
+
+\subsection{Modelo de dominio conceptual}
+
+\subsubsection{Enfoque y Ciclo de Vida del Negocio}
+El modelo de dominio define las abstracciones, entidades y reglas operativas que gobiernan el ciclo completo de una venta internacional en línea a través de cinco fases:
+
+\begin{enumerate}
+\item \textbf{Publicación y Localización (Catálogo):} Registro del producto con sus propiedades físicas (peso, dimensiones) y código arancelario, asociando sus traducciones por idioma (\texttt{ES}, \texttt{EN}, \texttt{PT}) y sus precios convertidos según el tipo de cambio vigente respecto a la moneda base (\texttt{USD}).
+\item \textbf{Admisión y Cotización Internacional (Clientes y Pedidos):} Identificación del cliente extranjero y su dirección postal de destino, clasificación por tipo de venta e idioma, validación de stock y restricciones por país, cálculo del costo de envío por peso tasable (físico vs. volumétrico) y estimación de impuestos y aranceles antes del pago.
+\item \textbf{Liquidación Multimoneda (Pagos):} Congelamiento del precio en la moneda elegida por el cliente, cobro seguro mediante token en la pasarela internacional y registro dual del importe (en la moneda cobrada y su equivalente en moneda base \texttt{USD}).
+\item \textbf{Despacho y Aduana (Envíos):} Generación de guía única con el operador logístico externo, seguimiento del tránsito internacional, control del paso e inspección en la aduana de destino y confirmación de entrega final.
+\item \textbf{Formalización Tributaria, Postventa y Analítica:} Emisión inmutable de la factura comercial; ante productos defectuosos o rechazo aduanero, inspección de calidad, aislamiento de stock malo, reembolso controlado ($\le 100\%$) y nota de crédito; y explotación de estadísticas de demanda y reportes por país, tipo de venta e idioma.
+\end{enumerate}
+
+\subsubsection{Diccionario Conceptual de Entidades}
+
+\begin{longtable}{>{\bfseries}p{3.0cm} p{3.1cm} p{4.6cm} p{3.3cm}}
+\toprule
+\encabezado \textbf{Entidad} & \textbf{Descripción Conceptual} & \textbf{Atributos Clave} & \textbf{Propósito en el Dominio}\\
+\midrule
+\endhead
+Producto & Artículo físico ofrecido a la venta internacional. & id\_producto [PK], codigo [UNIQUE], categoria, peso\_kg, dimensiones, codigo\_arancelario, stock, estado & Centralizar las propiedades comerciales, físicas y aduaneras del catálogo.\\
+PrecioProducto & Valor comercial de un producto en una divisa. & id\_precio [PK], id\_producto [FK], moneda, valor & Mantener y exponer el precio del artículo en cada moneda habilitada.\\
+Traduccion-\newline Producto & Contenido textual localizado de un producto. & id\_traduccion [PK], id\_producto [FK], idioma, nombre, descripcion & Presentar el catálogo en el idioma seleccionado por el comprador.\\
+TipoCambio & Factor de conversión entre dos monedas en una fecha. & id\_tipo\_cambio [PK], moneda\_origen, moneda\_destino, tasa, fecha & Soportar el cálculo multimoneda y la equivalencia respecto a la moneda base.\\
+Cliente & Persona o empresa extranjera que realiza compras. & id\_cliente [PK], correo [UNIQUE], nombres, apellidos, pais, idioma, moneda\_preferida, datos\_fiscales & Gestionar la identidad, preferencias regionales e identificación tributaria del comprador.\\
+Direccion & Ubicación postal de envío o facturación. & id\_direccion [PK], id\_cliente [FK], tipo, pais, ciudad, linea\_direccion, codigo\_postal & Determinar el destino logístico y la jurisdicción fiscal de la venta.\\
+Pedido & Orden de compra internacional confirmada por el cliente. & id\_pedido [PK], id\_cliente [FK], id\_direccion [FK], fecha, moneda, idioma\_operacion, tipo\_venta, subtotal, impuestos, costo\_envio, total, estado & Orquestar el ciclo de vida de la venta, clasificarla y congelar sus importes.\\
+DetallePedido & Línea de producto y cantidad dentro de un pedido. & id\_detalle [PK], id\_pedido [FK], id\_producto [FK], cantidad, precio\_unitario & Conservar las unidades y precios unitarios exactos pactados en la compra.\\
+Pago & Transacción de cobro asociada a un pedido. & id\_pago [PK], id\_pedido [FK], monto, moneda, equivalente\_base, medio\_pago, estado, referencia\_pasarela [UNIQUE] & Acreditar el cobro mediante pasarela en divisa extranjera y su valor en moneda base.\\
+Reembolso & Devolución monetaria total o parcial de un pago. & id\_reembolso [PK], id\_pago [FK], monto, causal\_devolucion, motivo, evidencia\_ref, estado & Controlar devoluciones por productos defectuosos o cancelaciones sin exceder el pago original.\\
+Envio & Despacho logístico internacional de un pedido. & id\_envio [PK], id\_pedido [FK], operador, numero\_guia [UNIQUE], costo, fecha\_estimada, estado & Gestionar la guía de transporte, el paso por aduana y el seguimiento hasta la entrega.\\
+Factura & Documento tributario y comercial de la venta. & id\_factura [PK], id\_pedido [FK UNIQUE], numero [UNIQUE], fecha, pais, moneda, total, estado & Respaldar legal y fiscalmente la operación comercial según el país de destino.\\
+Usuario & Funcionario interno gestionado por el módulo de Seguridad. & id\_usuario [PK], nombre\_completo, login [UNIQUE], clave\_hash, rol, activo & Aplicar segregación de funciones, hasheo irreversible y control de acceso por rol.\\
+Auditoria & Registro inmutable de trazabilidad de operaciones. & id\_auditoria [PK], id\_usuario [FK], fecha\_hora, operacion, entidad, id\_entidad, resultado & Garantizar el no repudio, transparencia y auditoría independiente de acciones críticas.\\
+\bottomrule
+\end{longtable}
+
+\subsubsection{Relaciones de Negocio e Invariantes Estructurales}
+
+\textbf{Cardinalidades y Navegabilidad:}
+\begin{itemize}
+\item \texttt{Producto (1) ---- tiene ---- (1..*)} \texttt{PrecioProducto} \textit{[composición]}
+\item \texttt{Producto (1) ---- tiene ---- (1..*)} \texttt{TraduccionProducto} \textit{[composición]}
+\item \texttt{TipoCambio (1) ---- usa tasa ---- (0..*)} \texttt{PrecioProducto}
+\item \texttt{Cliente (1) ---- tiene ---- (1..*)} \texttt{Direccion} \textit{[composición]}
+\item \texttt{Cliente (1) ---- realiza ---- (0..*)} \texttt{Pedido}
+\item \texttt{Pedido (1) ---- contiene ---- (1..*)} \texttt{DetallePedido} \textit{[composición]}
+\item \texttt{Producto (1) ---- se refiere a ---- (0..*)} \texttt{DetallePedido}
+\item \texttt{Pedido (1) ---- se paga con ---- (1..*)} \texttt{Pago}
+\item \texttt{Pago (1) ---- origina ---- (0..*)} \texttt{Reembolso}
+\item \texttt{Pedido (1) ---- se despacha en ---- (0..1)} \texttt{Envio}
+\item \texttt{Pedido (1) ---- genera ---- (0..1)} \texttt{Factura}
+\item \texttt{Usuario (1) ---- registra ---- (0..*)} \texttt{Auditoria}
+\end{itemize}
+
+\textbf{Invariantes de Negocio Fundamentales:}
+\begin{enumerate}
+\item \textbf{Congelamiento e Integridad del Total del Pedido:} En todo pedido confirmado se cumple exactamente que $\text{total} = \text{subtotal} + \text{impuestos} + \text{costo\_envio}$ expresado en la moneda del pedido, y dicho valor permanece inalterable ante variaciones posteriores de \texttt{TipoCambio} (RN02, RN07).
+\item \textbf{Despacho Precondicionado al Pago:} Ningún \texttt{Pedido} puede transicionar a \texttt{PREPARADO} ni generar un \texttt{Envio} con guía activa si no existe un \texttt{Pago} asociado en estado \texttt{APROBADO} (RN08).
+\item \textbf{Tope Estricto y Respaldo de Reembolso:} Para todo \texttt{Pago}, la sumatoria de los montos de sus registros de \texttt{Reembolso} en estado \texttt{APROBADO} cumple $\sum \text{Reembolso.monto} \le \text{Pago.monto}$ y exige evidencia validada en casos de producto defectuoso (RN10, RN19).
+\item \textbf{Inmutabilidad Documental Tributaria y de Seguridad:} Toda \texttt{Factura} en estado \texttt{EMITIDA} y todo registro de \texttt{Auditoria} son de solo lectura; las contraseñas se almacenan únicamente como \texttt{clave\_hash} gestionado fuera de la Administración operativa (RN16, RN20).
+\end{enumerate}
+
+\subsubsection{Matriz de Responsabilidades y Colaboradores (CRC)}
+
+\begin{longtable}{>{\bfseries}p{3.2cm} p{6.2cm} p{4.8cm}}
+\toprule
+\encabezado \textbf{Clase} & \textbf{Responsabilidades} & \textbf{Colaboradores}\\
+\midrule
+\endhead
+Producto & Mantener datos físicos, peso, dimensiones, código arancelario y stock vendible (aislando unidades defectuosas). & PrecioProducto, TraduccionProducto, DetallePedido\\
+PrecioProducto & Calcular y suministrar el valor del producto en una divisa específica. & Producto, TipoCambio\\
+Traduccion-\newline Producto & Proveer el nombre y descripción localizada según el idioma solicitado. & Producto\\
+TipoCambio & Sincronizar, validar vigencia y convertir importes entre moneda base y monedas extranjeras. & PrecioProducto, Pedido, Pago\\
+Cliente & Custodiar identidad, preferencias de idioma/moneda y datos fiscales del comprador. & Direccion, Pedido\\
+Direccion & Validar y estructurar los datos postales de envío y facturación por país. & Cliente, Pedido, Envio\\
+Pedido & Coordinar el ciclo de vida de la compra, registrar tipo de venta e idioma, calcular totales y controlar estados. & Cliente, DetallePedido, Pago, Envio, Factura\\
+DetallePedido & Calcular el subtotal por línea y preservar el precio unitario pactado. & Pedido, Producto\\
+Pago & Procesar la autorización ante la pasarela, registrar moneda de cobro y equivalente base. & Pedido, Reembolso, PasarelaPagosAPI\\
+Reembolso & Validar límites de devolución, verificar evidencia por producto defectuoso y ejecutar reversión de cobro. & Pago, Usuario, Factura\\
+Envio & Gestionar la emisión de guía, actualizar estados de tránsito/aduana y fecha estimada. & Pedido, OperadorLogisticoAPI\\
+Factura & Emitir el comprobante tributario con impuestos del país y generar notas de crédito. & Pedido, Pago, Auditoria\\
+Usuario & Autenticar credenciales hasheadas (\texttt{bcrypt}), verificar permisos RBAC y segregar seguridad de administración. & Auditoria, Reembolso, Producto\\
+Auditoria & Asentar trazas inmutables de todas las operaciones críticas del sistema. & Usuario, Todas las entidades\\
+\bottomrule
+\end{longtable}
+
+\subsubsection{Criterios Cuantitativos y Fórmulas del Dominio}
+
+\begin{enumerate}
+\item \textbf{Conversión de Precio a la Moneda del Cliente:}
+\[
+\text{Precio}_{\text{Moneda}} = \text{Redondear}\left(\text{Precio}_{\text{Base (USD)}} \times \text{Tasa}_{\text{USD}\rightarrow\text{Moneda}},\; 2\right)
+\]
+
+\item \textbf{Cálculo de Peso Volumétrico y Peso Tasable para Envío Internacional:}
+\[
+\text{Peso Volumétrico (kg)} = \frac{\text{Largo (cm)} \times \text{Ancho (cm)} \times \text{Alto (cm)}}{5000}
+\]
+\[
+\text{Peso Tasable del Pedido} = \max\left(\sum_{i=1}^{n} \text{cantidad}_i \times \text{Peso Físico}_i,\; \sum_{i=1}^{n} \text{cantidad}_i \times \text{Peso Volumétrico}_i\right)
+\]
+
+\item \textbf{Subtotal e Impuestos / Aranceles Estimados por País de Destino:}
+\[
+\text{Subtotal} = \sum_{i=1}^{n} \left(\text{cantidad}_i \times \text{precio\_unitario}_i\right)
+\]
+\[
+\text{Impuestos} = \sum_{i=1}^{n} \left(\text{Subtotal}_i \times \text{TasaArancel}(\text{país}, \text{código\_arancelario}_i)\right) + (\text{Subtotal} \times \text{TasaIVA}_{\text{país}})
+\]
+
+\item \textbf{Total del Pedido y Equivalencia en Moneda Base:}
+\[
+\text{Total Pedido}_{\text{Moneda}} = \text{Subtotal} + \text{Impuestos} + \text{Costo Envío}
+\]
+\[
+\text{Equivalente Base (USD)} = \frac{\text{Monto Cobrado}_{\text{Moneda}}}{\text{Tasa}_{\text{USD}\rightarrow\text{Moneda}}}
+\]
+
+\item \textbf{Invariante de Control de Reembolsos Acumulados:}
+\[
+\sum_{k=1}^{m} \text{Monto Reembolso}_k \le \text{Monto Pago Original} \quad (\text{con Saldo Reembolsable } \ge 0)
+\]
+\end{enumerate}
+
+\subsection{Modelo de datos}
+
+\subsubsection{Modelo Relacional}
+El esquema relacional del sistema está compuesto por 14 relaciones normalizadas en Tercera Forma Normal (3FN) que respaldan la persistencia transaccional de todos los módulos:
+
+\begin{itemize}
+\item \textbf{PRODUCTO} -- \texttt{id\_producto PK; codigo UNIQUE; categoria; peso\_kg; dimensiones; codigo\_arancelario; stock; estado}
+\item \textbf{PRECIO\_PRODUCTO} -- \texttt{id\_precio PK; id\_producto FK; moneda; valor}
+\item \textbf{TRADUCCION\_PRODUCTO} -- \texttt{id\_traduccion PK; id\_producto FK; idioma; nombre; descripcion}
+\item \textbf{TIPO\_CAMBIO} -- \texttt{id\_tipo\_cambio PK; moneda\_origen; moneda\_destino; tasa; fecha}
+\item \textbf{CLIENTE} -- \texttt{id\_cliente PK; nombres; apellidos; correo UNIQUE; pais; idioma; moneda\_preferida; datos\_fiscales}
+\item \textbf{DIRECCION} -- \texttt{id\_direccion PK; id\_cliente FK; tipo; pais; ciudad; linea\_direccion; codigo\_postal}
+\item \textbf{PEDIDO} -- \texttt{id\_pedido PK; id\_cliente FK; id\_direccion FK; fecha; moneda; idioma\_operacion; tipo\_venta; subtotal; impuestos; costo\_envio; total; estado}
+\item \textbf{DETALLE\_PEDIDO} -- \texttt{id\_detalle PK; id\_pedido FK; id\_producto FK; cantidad; precio\_unitario}
+\item \textbf{PAGO} -- \texttt{id\_pago PK; id\_pedido FK; monto; moneda; equivalente\_base; medio\_pago; estado; referencia\_pasarela UNIQUE; fecha\_pago}
+\item \textbf{REEMBOLSO} -- \texttt{id\_reembolso PK; id\_pago FK; monto; causal\_devolucion; motivo; evidencia\_ref; estado; fecha\_reembolso}
+\item \textbf{ENVIO} -- \texttt{id\_envio PK; id\_pedido FK UNIQUE; operador; numero\_guia UNIQUE; costo; fecha\_estimada; estado}
+\item \textbf{FACTURA} -- \texttt{id\_factura PK; id\_pedido FK UNIQUE; numero UNIQUE; fecha; pais; moneda; total; estado}
+\item \textbf{USUARIO} -- \texttt{id\_usuario PK; nombre\_completo; login UNIQUE; clave\_hash; rol; activo}
+\item \textbf{AUDITORIA} -- \texttt{id\_auditoria PK; id\_usuario FK; fecha\_hora; operacion; entidad; id\_entidad; resultado}
+\end{itemize}
+
+\subsubsection{Modelo Entidad Relación (ER)}
+El Modelo Entidad-Relación se divide en dos vistas complementarias siguiendo el estándar de la asignatura: el esquema de entidades con sus atributos y llaves primarias (\texttt{ER1.jpg}), y el diagrama de relaciones y cardinalidades entre entidades (\texttt{ER2.jpg}).
+
+\diagrama{ER1.jpg}{Esquema de entidades y atributos del Modelo Entidad-Relación}
+\diagramah{ER2.jpg}{Diagrama Entidad-Relación (relaciones y cardinalidades)}
+
+\subsubsection{Diagramas de Flujo de Datos (DFD)}
+Para representar el flujo de información entre las entidades externas, los procesos de los módulos y los almacenes de datos de la plataforma, se elaboran dos niveles de Diagramas de Flujo de Datos:
+\begin{itemize}
+\item \textbf{DFD Nivel 0 (Diagrama de Contexto -- \texttt{DFD-0}):} Delimita el proceso central (\texttt{Proceso 0: Sistema de Comercio Electrónico Internacional}) y sus entradas/salidas de datos con los actores internos y los tres sistemas externos (\texttt{Servicio de Tipo de Cambio}, \texttt{Pasarela de Pagos} y \texttt{Operador Logístico}).
+\item \textbf{DFD Nivel 1 (Descomposición por Módulos -- \texttt{DFD-1}):} Desglosa el sistema en sus 5 procesos principales (\texttt{1.0 Catálogo y Precios}, \texttt{2.0 Clientes y Pedidos}, \texttt{3.0 Pagos Internacionales}, \texttt{4.0 Envíos y Aduana}, y \texttt{5.0 Facturación y Reportes}) interactuando con los 6 almacenes de datos relacionales (\texttt{D1} a \texttt{D6}).
+\end{itemize}
+
+\diagramah{DFD0.jpg}{DFD Nivel 0 -- Diagrama de Contexto del Sistema}
+\diagramah{DFD1.jpg}{DFD Nivel 1 -- Procesos por módulo y almacenes de datos}
+
+\subsection{Arquitectura lógica propuesta}
+\begin{itemize}
+\item \textbf{Capa de presentación:} aplicación web SPA construida con diseño moderno tipo \textit{marketplace} y separación visual estricta de roles: (1)~\textbf{Portal Tienda} con encabezado de 3 niveles (barra superior con tasa de cambio vigente 24h y selectores \texttt{ES/EN/PT} y \texttt{USD/BRL/BOB/EUR}, búsqueda central por categoría y barra de categorías), portada \textit{Hero}, catálogo en grilla responsiva de 4 columnas con vista rápida de ficha aduanera (\textit{Quick View}) y \textit{Drawer} lateral deslizable para el proceso de compra en 4 pasos; (2)~\textbf{Pantalla dedicada de autenticación dividida} (acceso diferenciado entre clientes internacionales y personal interno); (3)~\textbf{Portal de Pedidos, Comprobantes Inmutables y Seguimiento Logístico} autenticado por número de guía; y (4)~\textbf{Paneles operativos RBAC por departamento} (Catálogo, Pedidos, Logística, Facturación, Gerencia con gráficos comparativos y Administración de Parámetros) junto a la \textbf{Consola Autónoma del Oficial de Seguridad}, empleando iconografía SVG (\texttt{lucide-react}) y sistema dual de alertas (\textit{Toasts} y modales \texttt{SweetAlert2}).
+\item \textbf{Capa transversal de Seguridad (independiente):} servicio autónomo de autenticación y autorización (\texttt{API Gateway \& Auth} con JWT firmado asimétricamente mediante RS256), motor de hasheo \texttt{bcrypt} con \textit{salt} y servicio de auditoría inmutable, físicamente y lógicamente separado de la Administración del Sistema.
+\item \textbf{Capa de aplicación:} controla la ejecución de los casos de uso (\texttt{CU01} al \texttt{CU14}) y coordina las transacciones entre módulos.
+\item \textbf{Capa de dominio:} contiene las 14 entidades principales, los motores de cálculo (precios/moneda e impuestos/aranceles), las reglas de negocio estrictas (\texttt{RN01} a \texttt{RN20}) y las máquinas de estados de pedidos y envíos.
+\item \textbf{Capa de persistencia:} maneja repositorios transaccionales implementados mediante \textbf{Spring JDBC (\texttt{JdbcTemplate}) con pool de conexiones HikariCP} y control atómico \texttt{@Transactional} (ACID) directamente sobre la base de datos relacional centralizada (PostgreSQL, con perfil \texttt{demo} embebido en H2 para pruebas).
+\item \textbf{Capa de integración:} gestiona mediante adaptadores REST/mTLS la comunicación segura con la pasarela de pagos internacional, el operador logístico y el proveedor de tipos de cambio.
+\end{itemize}
+
+\subsection{Diagramas UML}
+
+\subsubsection{D01 -- Diagrama de casos de uso}
+\begin{itemize}
+\item \textbf{Propósito:} Delimitar el alcance funcional y los roles de usuario de la plataforma, separando los actores operativos del control de seguridad y de los sistemas externos.
+\item \textbf{Elementos:} Cliente, Gestor de Catálogo, Gestor de Pedidos, Responsable de Logística, Responsable de Facturación, Gerente, Administrador del Sistema, Oficial de Seguridad y sistemas externos (Pasarela de Pagos, Operador Logístico y Servicio de Tipo de Cambio).
+\item \textbf{Flujo clave:} Los casos de uso CU05, CU07 y CU09 incluyen CU10 (Notificar al cliente), y CU11 (Gestionar devoluciones) incluye CU06 (Controlar reembolso).
+\end{itemize}
+\diagrama{D01.jpg}{D01 -- Diagrama de casos de uso}
+
+\subsubsection{D02 -- Diagrama de clases}
+\begin{itemize}
+\item \textbf{Propósito:} Mostrar la estructura estática orientada a objetos del dominio del comercio electrónico.
+\item \textbf{Elementos:} 14 clases del dominio (Producto, PrecioProducto, TraduccionProducto, TipoCambio, Cliente, Direccion, Pedido, DetallePedido, Pago, Reembolso, Envio, Factura, Usuario y Auditoria) y enumeraciones de negocio (EstadoPedido, EstadoPago, EstadoEnvio, EstadoFactura, MedioPago, RolUsuario, Moneda, Idioma y TipoVenta).
+\end{itemize}
+\diagramah{D02.jpg}{D02 -- Diagrama de clases}
+
+\subsubsection{D03 -- Diagrama de secuencia: compra y registro del pedido}
+\begin{itemize}
+\item \textbf{Propósito:} Mostrar la interacción desde que el cliente elige un producto hasta que se registra el pedido con su desglose de costos.
+\item \textbf{Elementos:} Cliente, interfaz de la tienda, servicio de catálogo, servicio de tipo de cambio, servicio de pedidos, operador logístico, motor de impuestos y repositorio de pedidos.
+\item \textbf{Flujo clave:} Consulta del producto con precio e idioma del cliente, cotización del envío, cálculo de impuestos, registro del pedido y presentación del desglose.
+\end{itemize}
+\diagramah{D03.jpg}{D03 -- Diagrama de secuencia: compra y registro del pedido}
+
+\subsubsection{D04 -- Diagrama de secuencia: pago internacional}
+\begin{itemize}
+\item \textbf{Propósito:} Mostrar el cobro del pedido mediante la pasarela de pagos y el registro del resultado.
+\item \textbf{Elementos:} Cliente, interfaz de pago, controlador de pago, validador de pedido, pasarela de pagos, repositorio de pagos y servicio de notificación.
+\item \textbf{Flujo clave:} Validación del pedido, solicitud de cobro con token de pago, registro del resultado y notificación al cliente.
+\end{itemize}
+\diagramah{D04.jpg}{D04 -- Diagrama de secuencia: pago internacional}
+
+\subsubsection{D05 -- Diagrama de secuencia: guía de envío y seguimiento}
+\begin{itemize}
+\item \textbf{Propósito:} Mostrar la generación de la guía con el operador logístico y la actualización del estado del envío.
+\item \textbf{Elementos:} Responsable de Logística, interfaz de envíos, controlador de envío, validador de despacho, operador logístico, repositorio de envíos y servicio de notificación.
+\item \textbf{Flujo clave:} Validación de requisitos de despacho, solicitud de guía, registro del envío y recepción de estados de seguimiento.
+\end{itemize}
+\diagramah{D05.jpg}{D05 -- Diagrama de secuencia: guía de envío y seguimiento}
+
+\subsubsection{D06 -- Diagrama de actividad: proceso del pedido}
+\begin{itemize}
+\item \textbf{Propósito:} Mostrar el flujo completo de una venta con carriles por rol.
+\item \textbf{Elementos:} Cliente, Sistema E-commerce, Pasarela de Pagos, Logística y Facturación.
+\item \textbf{Flujo clave:} Si el pago es rechazado, el cliente es notificado; si es aprobado, el pedido pasa a PAGADO, se genera la guía, se emite la factura y se da seguimiento hasta la entrega.
+\end{itemize}
+\diagrama{D06.jpg}{D06 -- Diagrama de actividad: proceso del pedido}
+
+\subsubsection{D07 -- Diagrama de actividad: pago internacional y reembolso}
+\begin{itemize}
+\item \textbf{Propósito:} Mostrar la lógica del cobro en moneda del cliente, la validación del resultado y el reembolso ante productos defectuosos o cancelaciones.
+\item \textbf{Elementos:} Cliente, Sistema E-commerce, Pasarela de Pagos y Facturación.
+\item \textbf{Flujo clave:} Validación de datos de pago, autorización por la pasarela, registro del pago con su equivalente en moneda base, emisión de factura y, si corresponde, reembolso controlado con nota de crédito.
+\end{itemize}
+\diagrama{D07.jpg}{D07 -- Diagrama de actividad: pago internacional y reembolso}
+
+\subsubsection{D08 -- Diagrama de máquina de estados: pedido}
+\begin{itemize}
+\item \textbf{Propósito:} Mostrar el ciclo de vida del pedido y las condiciones de cambio de estado.
+\item \textbf{Elementos:} CREADO, PAGADO, PREPARADO, ENVIADO, ENTREGADO, DEVUELTO y CANCELADO.
+\item \textbf{Flujo clave:} El pedido puede cancelarse antes de ser preparado y puede devolverse después de la entrega (incluyendo reclamos por productos defectuosos).
+\end{itemize}
+\diagramah{D08.jpg}{D08 -- Diagrama de máquina de estados: pedido}
+
+\subsubsection{D09 -- Diagrama de máquina de estados: envío}
+\begin{itemize}
+\item \textbf{Propósito:} Mostrar el ciclo de vida del envío internacional, incluyendo el paso por aduana.
+\item \textbf{Elementos:} PENDIENTE, EN\_TRANSITO, EN\_ADUANA, ENTREGADO y DEVUELTO.
+\item \textbf{Flujo clave:} Un envío puede pasar por aduana y volver a tránsito al ser liberado, o ser devuelto si la importación es rechazada.
+\end{itemize}
+\diagramah{D09.jpg}{D09 -- Diagrama de máquina de estados: envío}
+
+\subsubsection{D10 -- Diagrama de componentes}
+\begin{itemize}
+\item \textbf{Propósito:} Mostrar la descomposición modular del software en capas.
+\item \textbf{Elementos:} Portal web de la tienda y panel de gestión interna (React/TypeScript), API Gateway y autenticación independiente (JWT/RS256), módulos de negocio (Clientes, Catálogo, Pedidos, Pagos, Envíos, Facturación y Reportes), motores de precios y de impuestos, capa de persistencia transaccional (Spring JDBC / \texttt{JdbcTemplate} con HikariCP), base de datos PostgreSQL y adaptadores de integración REST/mTLS.
+\end{itemize}
+\diagramah{D10.jpg}{D10 -- Diagrama de componentes}
+
+\subsubsection{D11 -- Diagrama de despliegue}
+\begin{itemize}
+\item \textbf{Propósito:} Mostrar la topología de hardware, la infraestructura de red y los protocolos seguros.
+\item \textbf{Elementos:} Estación del usuario (navegador SPA React), servidor DMZ perimetral (Nginx Reverse Proxy y WAF con terminación TLS 1.3/HSTS), clúster HA de aplicaciones (JVM Runtime / Spring Boot con \texttt{ecommerce-internacional.jar}), clúster HA de base de datos PostgreSQL (RAID 10 con cifrado AES) y servidores externos de pasarela de pagos, operador logístico y tipo de cambio.
+\end{itemize}
+\diagramah{D11.jpg}{D11 -- Diagrama de despliegue}
+
+\subsubsection{D12 -- Diagrama de paquetes}
+\begin{itemize}
+\item \textbf{Propósito:} Mostrar la organización del código y las dependencias entre paquetes, evidenciando el desacople del paquete \texttt{com.tienda.seguridad}.
+\item \textbf{Elementos:} Paquetes de seguridad, catálogo, clientes, pedidos, pagos, envíos, facturación, reportes, integraciones, dominio y persistencia.
+\end{itemize}
+\diagrama{D12.jpg}{D12 -- Diagrama de paquetes}
+
+\subsubsection{D13 -- Diagrama de objetos}
+\begin{itemize}
+\item \textbf{Propósito:} Mostrar una instancia concreta del modelo con valores coherentes.
+\item \textbf{Elementos:} Un pedido de una cliente en Brasil (\texttt{Carla Santos}), con precio en reales (\texttt{BRL}) calculado desde dólares (\texttt{tasa = 5.00}), subtotal de \texttt{1200.00 BRL}, impuestos de \texttt{240.00 BRL} y costo de envío de \texttt{150.00 BRL} (\texttt{total = 1590.00 BRL} equivalente a \texttt{318.00 USD}), pago aprobado, envío en tránsito y factura emitida.
+\end{itemize}
+\diagrama{D13.jpg}{D13 -- Diagrama de objetos}
+
+\subsubsection{D14 -- Diagrama de comunicación: emisión de factura}
+\begin{itemize}
+\item \textbf{Propósito:} Mostrar los mensajes entre objetos durante la emisión de la factura tras confirmarse el pago.
+\item \textbf{Elementos:} Controlador de pago, motor de facturación, pedido, motor de impuestos, factura, auditoría, servicio de notificación y cliente.
+\end{itemize}
+\diagrama{D14.jpg}{D14 -- Diagrama de comunicación: emisión de factura}
+
+\subsubsection{D15 -- Diagrama de tiempos: pedido y envío}
+\begin{itemize}
+\item \textbf{Propósito:} Mostrar la evolución cronológica sincronizada entre el pedido y su envío.
+\item \textbf{Elementos:} Hitos de T0 a T7: registro del pedido, pago aprobado, guía generada, despacho, ingreso a aduana, liberación, entrega y cierre.
+\end{itemize}
+\diagramah{D15.jpg}{D15 -- Diagrama de tiempos: pedido y envío}
+
+%==================== 8 ====================
+\section{Análisis de procesos}
+
+\subsection{Comparación entre el sistema actual y el propuesto}
+\begin{center}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{2.8cm} Y Y p{2.8cm}}
+\toprule
+\encabezado \textbf{Proceso} & \textbf{Situación actual (AS-IS)} & \textbf{Situación propuesta (TO-BE)} & \textbf{Mejora de tiempo / control}\\
+\midrule
+Precios y divisas & Conversión manual por moneda en hojas de cálculo. & Conversión automática con tipos de cambio actualizados y congelados en el pedido. & De 15--30 min a $< 2$ segundos ($0\%$ error cambiario).\\
+Idiomas & Traducciones dispersas y no uniformes. & Descripciones por idioma administradas de forma centralizada en el catálogo. & Cambio de idioma instantáneo en línea.\\
+Costo final y aduana & El cliente conoce el costo de envío e impuestos tarde. & Desglose completo (productos, envío e impuestos/aranceles) antes de pagar. & De 12--24 horas a $< 3$ segundos.\\
+Cobro internacional & Verificación manual en varios portales y extractos. & Pago por pasarela certificada con confirmación automática y equivalente en moneda base. & De horas/días a $< 4$ segundos.\\
+Devoluciones y reembolsos & Reclamos informales por correo sin control de stock malo ni tope de reembolso. & Gestión trazable con evidencia por producto defectuoso, aislamiento de stock y reembolso controlado con nota de crédito. & Control del $100\%$ sobre devoluciones y cero reventa de mercadería mala.\\
+Despacho y guía de envío & Cotización y guía cargada manualmente en el portal de cada operador. & Cotización y guía generadas automáticamente desde el sistema vía API. & Reducción del $85\%$ del tiempo operativo.\\
+Seguimiento (\textit{tracking}) & Consulta manual en portales externos a pedido del cliente. & Estado actualizado automáticamente (incluyendo aduana) y visible para el cliente. & Consulta en tiempo real $24\times7$.\\
+Facturación & Factura elaborada a mano transcribiendo datos. & Factura comercial generada automáticamente con las reglas fiscales del país. & De 20 min por factura a emisión inmediata.\\
+Reportes y estadísticas & Armados manualmente uniendo hojas de cálculo sin segmentación. & Estadísticas de mayores solicitudes de clientes y reportes filtrados por país, tipo de venta e idioma. & Disponibilidad inmediata sin retrabajo.\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection{Eliminar redundancias}
+\begin{itemize}
+\item Los datos del cliente, su identificación fiscal y su dirección internacional se registran una sola vez y se reutilizan automáticamente en el pedido, en la guía de envío y en la factura comercial.
+\item Se elimina el mantenimiento manual de múltiples listas de precios separadas por moneda.
+\item Se reemplazan las hojas de cálculo aisladas de ventas, finanzas, postventa y logística por una base de datos transaccional única.
+\end{itemize}
+
+\subsection{Automatizar tareas}
+\begin{itemize}
+\item Sincronización periódica de tipos de cambio desde el proveedor externo.
+\item Cálculo de impuestos, aranceles estimados y costos de envío internacional según peso y dimensiones.
+\item Confirmación de pagos internacionales, registro de equivalencia en moneda base, cambio de estado del pedido y reembolso controlado ante devoluciones aprobadas.
+\item Generación de guías de envío, emisión de facturas comerciales y notas de crédito, y envío de notificaciones al cliente en su idioma.
+\item Consolidación automática de estadísticas de mayores solicitudes de clientes y reportes gerenciales por país, tipo de venta e idioma.
+\end{itemize}
+
+\subsection{Mejorar tiempos}
+\begin{itemize}
+\item El pedido pasa a la bandeja de logística en cuanto la pasarela confirma el pago (en menos de 4 segundos), eliminando las demoras de verificación manual de extractos.
+\item La factura se emite automáticamente al confirmarse el pago, sin esperar transcripciones manuales en contabilidad.
+\item El cliente consulta en línea el estado de su envío, su paso por aduana y el estado de sus solicitudes de devolución sin enviar correos al personal de soporte.
+\end{itemize}
+
+\subsection{Integrar áreas}
+\begin{center}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{3.6cm} Y}
+\toprule
+\encabezado \textbf{Áreas} & \textbf{Integración en el sistema propuesto}\\
+\midrule
+Catálogo y Ventas & El precio convertido, el idioma, el peso y el código arancelario del catálogo se usan directamente en el carrito y en el pedido.\\
+Ventas y Pagos & El total del pedido, con su moneda congelada, pasa directamente al cobro en la pasarela sin volver a digitarse.\\
+Pagos y Logística & La confirmación automática del pago aprobado habilita de inmediato la preparación del envío y la solicitud de guía.\\
+Postventa, Pagos y Facturación & La aprobación de una devolución por producto defectuoso aísla el stock malo, ejecuta el reembolso controlado y dispara la nota de crédito vinculada.\\
+Seguridad y Todas las áreas & El módulo independiente de Seguridad aplica autenticación con hasheo, RBAC y auditoría inmutable sobre toda la plataforma sin depender de la administración operativa.\\
+Todas las áreas y Gerencia & Todas las operaciones alimentan en tiempo real las estadísticas de demanda y los reportes filtrados por país, tipo de venta e idioma.\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection{Resultado esperado del análisis}
+Al finalizar el análisis se obtiene una comprensión clara del problema de la venta internacional en línea, los requerimientos funcionales y no funcionales medibles, las reglas de negocio, los casos de uso detallados, el modelo de dominio, el modelo de datos (Relacional y Entidad-Relación), los DFD, los 15 diagramas UML y los procesos optimizados que sirven de base directa para el diseño lógico y físico del sistema.
+
+%==================== 9 ====================
+\section{Diseño lógico del sistema}
+
+El diseño lógico define cómo funcionará internamente el Sistema de Comercio Electrónico Internacional de forma independiente de la tecnología de implementación, integrando procesos, estructura de datos, reglas de negocio y flujos de entrada/salida.
+
+\subsection{Diseño de procesos}
+La lógica operativa se estructura en seis macroprocesos coordinados:
+
+\begin{enumerate}
+\item \textbf{Gestión de Catálogo y Conversión Multimoneda:} Separa los datos físicos e invariantes de cada \texttt{Producto} (peso, dimensiones, \texttt{codigo\_arancelario}) de sus textos en \texttt{TraduccionProducto} y sus tarifas en \texttt{PrecioProducto}, recalculadas según \texttt{TipoCambio}.
+\item \textbf{Admisión de Clientes, Carrito y Cotización de Pedidos:} Valida el stock disponible, asigna el \texttt{tipo\_venta} e \texttt{idioma\_operacion}, calcula el peso tasable (máximo entre peso físico y volumétrico) y determina \texttt{costo\_envio} e \texttt{impuestos} antes de congelar el total en estado \texttt{CREADO}.
+\item \textbf{Liquidación Internacional y Control de Reembolsos:} Procesa el cobro mediante token seguro en la pasarela externa, registra el monto en la moneda de cobro y su \texttt{equivalente\_base} en USD, y controla las devoluciones por productos defectuosos validando evidencia, aislando stock malo y emitiendo reembolsos con tope del $100\%$.
+\item \textbf{Despacho Logístico y Seguimiento Aduanero:} Solicita el \texttt{numero\_guia} único al operador logístico solo cuando el pago figura \texttt{APROBADO} y monitorea el paso por \texttt{EN\_ADUANA} hasta la entrega final.
+\item \textbf{Facturación Comercial e Inmutabilidad Fiscal:} Genera la \texttt{Factura} correlativa con las reglas tributarias del país destino y emite notas de crédito vinculadas ante cualquier reembolso aprobado.
+\item \textbf{Seguridad Independiente y Analítica Gerencial:} Mantiene el control de acceso (RBAC), hasheo de credenciales y auditoría en un subsistema fuera de la administración operativa, mientras consolida estadísticas de mayores solicitudes de clientes y reportes controlados por país, tipo de venta e idioma.
+\end{enumerate}
+
+\subsection{Diseño de datos}
+El esquema lógico se encuentra normalizado en Tercera Forma Normal (3FN) y agrupa las 14 tablas en cuatro dominios lógicos:
+
+\begin{itemize}
+\item \textbf{Datos Maestros:} \texttt{PRODUCTO}, \texttt{CLIENTE}, \texttt{DIRECCION}.
+\item \textbf{Datos de Localización y Divisas:} \texttt{TRADUCCION\_PRODUCTO}, \texttt{PRECIO\_PRODUCTO}, \texttt{TIPO\_CAMBIO}.
+\item \textbf{Datos Transaccionales y Postventa:} \texttt{PEDIDO}, \texttt{DETALLE\_PEDIDO}, \texttt{PAGO}, \texttt{REEMBOLSO}, \texttt{ENVIO}, \texttt{FACTURA}.
+\item \textbf{Datos de Seguridad Independiente:} \texttt{USUARIO} (con \texttt{clave\_hash}) y \texttt{AUDITORIA} (inmutable).
+\end{itemize}
+
+\subsection{Reglas de negocio y transiciones lógicas de estado}
+\begin{center}
+\begin{tabularx}{\textwidth}{>{\bfseries}p{2.8cm} p{2.8cm} Y}
+\toprule
+\encabezado Estado Origen & Estado Destino & Condición Lógica / Regla Aplicada \\
+\midrule
+CREADO & PAGADO & Confirmación de cobro \texttt{APROBADO} por pasarela externa y registro de equivalente en USD (RN08, RN09). \\
+CREADO & CANCELADO & Expiración de la reserva temporal de stock o cancelación solicitada antes del pago (RN05). \\
+PAGADO & PREPARADO & Validación completa de \texttt{peso\_kg}, \texttt{dimensiones} y \texttt{codigo\_arancelario} para exportación (RN14). \\
+PREPARADO & ENVIADO & Asignación de operador logístico y generación del \texttt{numero\_guia} único (RN13). \\
+ENVIADO & ENTREGADO & Confirmación de recepción final reportada por el operador logístico (RN05). \\
+ENTREGADO & DEVUELTO & Comprobación de producto defectuoso/malo con evidencia, aislamiento de stock y aprobación de reembolso con nota de crédito (RN10, RN16, RN19). \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection{Entradas y salidas lógicas del sistema}
+\begin{center}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{3.2cm} Y Y}
+\toprule
+\encabezado Proceso Lógico & Entradas Requeridas & Salidas Generadas \\
+\midrule
+PL01: Conversión y Catálogo & \texttt{PrecioBase (USD)}, \texttt{tasa}, \texttt{idioma}, \texttt{moneda}. & Catálogo localizado y precios unitarios convertidos. \\
+PL02: Cotización de Pedido & Dirección destino, \texttt{peso\_kg}, \texttt{dimensiones}, \texttt{codigo\_arancelario}, \texttt{tipo\_venta}. & Desglose congelado: \texttt{subtotal}, \texttt{impuestos}, \texttt{costo\_envio} y \texttt{total}. \\
+PL03: Cobro y Reembolso & \texttt{id\_pedido}, token de pago, divisa; o evidencia de producto defectuoso y monto a devolver. & Registro de \texttt{Pago} (con \texttt{equivalente\_base} en USD) o \texttt{Reembolso} validado. \\
+PL04: Despacho y Aduana & Pedido en estado \texttt{PAGADO}, dirección postal, datos aduaneros. & \texttt{numero\_guia} único, etiqueta de exportación y línea de tiempo de envío. \\
+PL05: Facturación & Datos fiscales del cliente, país destino, \texttt{impuestos}, moneda. & \texttt{Factura} comercial inmutable o Nota de Crédito vinculada. \\
+PL06: Seguridad y Reportes & Credenciales para hasheo; filtros de \textbf{país}, \textbf{tipo de venta} e \textbf{idioma}. & Token JWT/RBAC, registro en \texttt{AUDITORIA}, estadísticas de demanda y reportes segmentados. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+%==================== 10 ====================
+\section{Diseño físico o técnico}
+
+El diseño físico especifica las tecnologías concretas, la infraestructura de servidores, los protocolos de red y los mecanismos criptográficos coherentes con los diagramas de Componentes (\texttt{D10}) y de Despliegue (\texttt{D11}).
+
+\subsection{Base de datos}
+\begin{itemize}
+\item \textbf{Motor relacional:} Clúster de alta disponibilidad \textbf{PostgreSQL} (nodo primario y réplica de lectura) sobre arreglos de discos \textbf{RAID 10}, garantizando propiedades transaccionales ACID.
+\item \textbf{Codificación y cifrado:} Base de datos \texttt{db\_ecommerce\_internacional} configurada en \textbf{UTF-8} para soporte multilenguaje y símbolos monetarios ISO 4217, con cifrado de almacenamiento en reposo mediante \textbf{AES-256}.
+\item \textbf{Acceso y respaldo:} Conexión desde la capa de aplicaciones mediante \textbf{JDBC seguro sobre SSL (Puerto 5432)} gestionada con pool \textbf{HikariCP}, y copias de seguridad automáticas diarias con retención de 30 días (RTO $< 2$ horas).
+\end{itemize}
+
+\subsection{Lenguaje de programación y arquitectura de software}
+\begin{itemize}
+\item \textbf{Frontend (Capa de Presentación):} Aplicación web SPA desarrollada en \textbf{React 18 con TypeScript y Vite}, regida por un sistema de diseño unificado (\texttt{DESIGN.md}, tipografía \textit{Inter} y \textit{JetBrains Mono} tabular), iconografía SVG uniforme (\texttt{lucide-react}) y retroalimentación dual (\textit{Toasts} y modales \texttt{SweetAlert2}). Integra el Portal Tienda estilo \textit{marketplace} (grilla de 4 columnas, vista rápida de producto y \textit{Checkout Drawer} en 4 pasos), pantalla dividida de autenticación, seguimiento logístico autenticado (\texttt{CU08}), paneles operativos aislados por rol RBAC y diseño adaptable (\textit{responsive}) con soporte nativo para Español, Inglés y Portugués.
+\item \textbf{Backend (Capa de Servicios y Dominio):} Aplicación ejecutada sobre \textbf{JVM Runtime con Spring Boot 3.3}, empaquetada en el artefacto \texttt{ecommerce-internacional.jar} (API REST), con persistencia transaccional ACID implementada mediante \textbf{Spring JDBC (\texttt{JdbcTemplate}) y pool HikariCP} directamente sobre el esquema relacional 3FN en PostgreSQL (y perfil \texttt{demo} compatible sobre H2).
+\item \textbf{Módulo Independiente de Seguridad:} Componente autónomo de autenticación y autorización (\textbf{API Gateway \& Auth} basado en \textbf{JWT con firma asimétrica RS256 RSA-2048} y cierre automático tras 15 minutos de inactividad), completamente desacoplado del módulo de Administración de Parámetros.
+\end{itemize}
+
+\subsection{Infraestructura}
+\begin{itemize}
+\item \textbf{Estación del usuario:} Navegadores web modernos (Chrome, Firefox, Edge, Safari) en computadoras de escritorio y dispositivos móviles.
+\item \textbf{Servidor DMZ Perimetral:} Nodo expuesto a Internet que aloja \textbf{Nginx Reverse Proxy y WAF} (cortafuegos de aplicaciones web) encargado de la terminación TLS 1.3 y cabeceras HSTS.
+\item \textbf{Servidor de Aplicaciones (Clúster HA):} Nodos redundantes en red privada interna que ejecutan el backend Spring Boot y los adaptadores de integración hacia servicios externos.
+\item \textbf{Clúster de Base de Datos HA:} Nodos dedicados en subred aislada sin acceso directo desde Internet.
+\end{itemize}
+
+\subsection{Redes y comunicaciones}
+\begin{itemize}
+\item \textbf{Tráfico externo cliente -- DMZ:} Comunicación cifrada obligatoria mediante \textbf{HTTPS / TLS 1.3 (Puerto 443)}.
+\item \textbf{Tráfico interno DMZ -- Aplicaciones -- Datos:} Red LAN interna segura con autenticación mutua \textbf{mTLS} hacia el clúster de aplicaciones y \textbf{JDBC/SSL (Puerto 5432)} hacia PostgreSQL.
+\item \textbf{Integraciones externas:} Adaptadores dedicados mediante \textbf{API REST / JSON sobre HTTPS/TLS} (y mTLS con la Pasarela de Pagos) hacia los tres servidores externos (Pasarela de Pagos certificada PCI DSS, Operador Logístico y Proveedor de Tipo de Cambio), configurados con \textit{timeout} máximo de 15 segundos y hasta 3 reintentos controlados.
+\end{itemize}
+
+\subsection{Seguridad técnica y hasheo criptográfico}
+\begin{itemize}
+\item \textbf{Segregación respecto a la Administración:} El acceso a funciones de seguridad, políticas de contraseñas, roles y auditoría corresponde exclusivamente al \textbf{Oficial de Seguridad} y al servicio de autenticación; el \textbf{Administrador del Sistema} opera únicamente sobre tablas paramétricas de negocio.
+\item \textbf{Implementación de Hasheo de Contraseñas:} Todas las contraseñas de clientes y usuarios internos se procesan mediante \textbf{hasheo criptográfico \texttt{bcrypt} (factor de costo 12 con \textit{salt} aleatorio único por cuenta)} antes de guardarse en \texttt{clave\_hash}. La validación de acceso compara el hash derivado sin descifrar ni exponer nunca la clave en texto plano.
+\item \textbf{Protección de pagos y auditoría:} Cumplimiento estricto \textbf{PCI DSS} (tokenización sin almacenamiento de PAN ni CVV), bloqueo tras 5 intentos fallidos, expiración de sesión a los 15 minutos de inactividad y restricciones a nivel de base de datos que impiden ejecutar \texttt{UPDATE} o \texttt{DELETE} sobre la tabla \texttt{AUDITORIA}.
+\end{itemize}
+
+%==================== 11 ====================
+\section{Validación con usuarios}
+
+La validación con usuarios verifica que el diseño propuesto responda con precisión a las necesidades operativas del personal de la empresa y de los compradores extranjeros antes de su paso a construcción definitiva.
+
+\subsection{Revisiones con roles clave}
+Se desarrollaron sesiones de revisión técnica y funcional con representantes de ventas internacionales, logística, facturación, seguridad de la información y gerencia:
+\begin{itemize}
+\item \textbf{Revisión de flujo internacional:} Validación de la claridad del desglose previo al pago (\texttt{subtotal}, \texttt{impuestos} y \texttt{costo\_envio}) y de la exigencia de \texttt{codigo\_arancelario}, peso y dimensiones antes de generar el \texttt{numero\_guia}.
+\item \textbf{Revisión de devoluciones y seguridad:} Verificación del circuito de control de productos defectuosos y confirmación de que el Administrador de Parámetros no tiene privilegios sobre contraseñas ni sobre la tabla \texttt{AUDITORIA}.
+\item \textbf{Revisión gerencial:} Validación del tablero de estadísticas de mayores solicitudes de clientes y de los filtros de reportes por país, tipo de venta e idioma.
+\end{itemize}
+
+\subsection{Prototipos evaluados}
+Se diseñaron e implementaron pantallas navegables reales bajo el estándar visual del sistema (\texttt{DESIGN.md}) para validar usabilidad, aislamiento por rol y tiempos de operación:
+\begin{itemize}
+\item \textbf{Portal Tienda estilo \textit{Marketplace} y \textit{Checkout Drawer} en 4 pasos (\texttt{RNF12}):} Encabezado de 3 niveles con barra de vigencia cambiaria (24h), cambio dinámico de idioma (\texttt{ES}, \texttt{EN}, \texttt{PT}) y moneda (\texttt{USD}, \texttt{BOB}, \texttt{EUR}, \texttt{BRL}) sin perder el carrito, barra de búsqueda central con selector de categoría, portada \textit{Hero}, grilla de 4 columnas con modal de vista rápida (\textit{Quick View}) y \textit{Drawer} lateral deslizable con desglose fiscal obligatorio (\texttt{RN07}) y pago tokenizado PCI DSS (\texttt{RN11}).
+\item \textbf{Pantalla Dividida de Autenticación y Registro (\texttt{CU02} / \texttt{RNF01}):} Vista en 2 columnas que separa claramente el acceso para Clientes Internacionales (incluyendo registro fiscal y postal) del acceso para Personal Interno y Oficial de Seguridad, con protección ante 5 intentos fallidos y accesos rápidos de demostración.
+\item \textbf{Portal de Pedidos, Seguimiento Logístico y Comprobantes Inmutables (\texttt{CU08}, \texttt{CU09}, \texttt{CU11}):} Vista de pedidos con filtros por estado, rastreo logístico autenticado por número de guía y línea de tiempo aduanera (\texttt{PENDIENTE} $\rightarrow$ \texttt{EN\_TRANSITO} $\rightarrow$ \texttt{EN\_ADUANA} $\rightarrow$ \texttt{ENTREGADO}), vista imprimible de Facturas Comerciales y Notas de Crédito inmutables (\texttt{RN16}), y modal guiado para reclamos por productos defectuosos con evidencia obligatoria (\texttt{RN19}).
+\item \textbf{Paneles Operativos RBAC Aislados y Tablero Gerencial (\texttt{CU01}, \texttt{CU06}, \texttt{CU07}, \texttt{CU12}, \texttt{CU13}):} Vistas estrictamente aisladas por rol con barra lateral diferenciada cromáticamente por departamento (colapsable en móviles), tarjetas KPI contextuales, buscador instantáneo en tablas, emisión de guías internacionales y etiquetas CN23 en un clic, gráficos comparativos por mercado y producto demandado, exportación CSV y configuración paramétrica sin recompilación (\texttt{RNF09}).
+\item \textbf{Consola Autónoma del Oficial de Seguridad (\texttt{CU14} / \texttt{RN20}):} Interfaz independiente en esquema oscuro (\texttt{\#0F172A} / \texttt{\#D97706}) con gestión del directorio RBAC, rotación de claves con hasheo \texttt{bcrypt} (costo 12), desactivación lógica (\texttt{RN18}) y visor inmutable de la bitácora \texttt{AUDITORIA} (\texttt{RN17}) con bloqueo verificado mediante alertas \texttt{SweetAlert2}.
+\end{itemize}
+
+\subsection{Resultados de pruebas preliminares}
+\begin{center}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{3.4cm} p{2.7cm} Y p{2.9cm}}
+\toprule
+\encabezado Escenario Probado & Participantes & Indicador Evaluado & Resultado Preliminar \\
+\midrule
+Compra internacional multimoneda & 20 usuarios de prueba & Pasos de compra, claridad de impuestos y conversión. & Completado en 4 pasos (media de 2.7 min) sin errores de cálculo. \\
+Devolución por producto defectuoso & 4 evaluadores de pedidos & Registro de evidencia, aislamiento de stock y tope de reembolso. & $100\%$ de bloqueos correctos cuando faltaba evidencia o se excedía el monto. \\
+Segregación de seguridad y hasheo & 2 revisores técnicos & Acceso cruzado de Administrador hacia seguridad y revisión de \texttt{clave\_hash}. & Acceso bloqueado y auditado; $100\%$ de claves hasheadas con \texttt{bcrypt}. \\
+Reportes y estadísticas de demanda & 3 perfiles gerenciales & Filtrado por país, tipo de venta e idioma y ranking de solicitudes. & Coincidencia exacta con datos de prueba en menos de 2 segundos. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection{Ajustes incorporados tras la validación}
+\begin{itemize}
+\item \textbf{Control reforzado de productos malos:} Se añadió la causal explícita \texttt{PRODUCTO\_DEFECTUOSO} y la referencia de evidencia (\texttt{evidencia\_ref}) en el flujo de devoluciones y reembolsos para evitar reingresos accidentales de mercadería dañada al stock vendible.
+\item \textbf{Separación estricta de Seguridad:} Se extrajo toda la administración de credenciales, hasheo y roles fuera de la Administración del Sistema, asignándola al rol independiente de \texttt{Oficial de Seguridad} (\texttt{CU14}).
+\item \textbf{Atributos de reporte en Pedido:} Se incorporaron los campos \texttt{tipo\_venta} e \texttt{idioma\_operacion} en la entidad \texttt{PEDIDO} para garantizar filtrado directo y exacto por país, tipo de venta e idioma.
+\item \textbf{Ranking de solicitudes de clientes:} Se incorporó el registro de consultas de catálogo y solicitudes frecuentes para alimentar las estadísticas empresariales (\texttt{RF24}).
+\item \textbf{Evolución de interfaz y aislamiento RBAC en UI:} Se adoptó una interfaz \textit{marketplace} de 3 niveles con \textit{Checkout Drawer} en 4 pasos, pantalla de autenticación dividida, rastreo logístico autenticado (\texttt{CU08}) y aislamiento estricto de vistas para funcionarios internos (ocultando carrito, tienda y datos de clientes ajenos al rol autorizado según \texttt{RNF02}).
+\end{itemize}
+
+%==================== 12 ====================
+\section{Documentación del análisis}
+
+La documentación formal consolida todos los entregables generados a lo largo del análisis y diseño, dejando una referencia completa para el desarrollo y el aseguramiento de calidad.
+
+\subsection{Documento de requerimientos}
+Integra la especificación completa de los \textbf{24 Requerimientos Funcionales} (\texttt{RF01}--\texttt{RF24}), los \textbf{14 Requerimientos No Funcionales} medibles (\texttt{RNF01}--\texttt{RNF14}) y las \textbf{20 Reglas de Negocio} (\texttt{RN01}--\texttt{RN20}), junto con los 11 actores y los 9 módulos del sistema.
+
+\subsection{Catálogo de diagramas del sistema}
+\begin{itemize}
+\item \textbf{Modelado de Datos:} Modelo Relacional de 14 tablas en 3FN y Modelo Entidad-Relación en notación Peter Chen (\texttt{ER1.jpg} y \texttt{ER2.jpg}).
+\item \textbf{Flujo de Datos:} Diagramas de Flujo de Datos Nivel 0 y Nivel 1 (\texttt{DFD-0} y \texttt{DFD-1}).
+\item \textbf{Modelado Orientado a Objetos (15 Diagramas UML):} Casos de uso (\texttt{D01}), Clases (\texttt{D02}), Secuencia (\texttt{D03}--\texttt{D05}), Actividad (\texttt{D06}--\texttt{D07}), Máquinas de Estados (\texttt{D08}--\texttt{D09}), Componentes (\texttt{D10}), Despliegue (\texttt{D11}), Paquetes (\texttt{D12}), Objetos (\texttt{D13}), Comunicación (\texttt{D14}) y Tiempos (\texttt{D15}).
+\end{itemize}
+
+\subsection{Manuales técnicos y especificaciones funcionales}
+\begin{itemize}
+\item \textbf{Especificación funcional detallada:} Las 14 fichas de casos de uso (\texttt{CU01}--\texttt{CU14}), la matriz CRC y las 5 fórmulas cuantitativas del dominio.
+\item \textbf{Guía técnica de interfaces y seguridad:} Definición de contratos REST/JSON para las tres integraciones externas, configuración del servicio independiente de Seguridad (OAuth2/JWT/RS256 y hasheo \texttt{bcrypt}) y política de inmutabilidad de \texttt{AUDITORIA}.
+\item \textbf{Manual de despliegue, diseño UI y respaldo:} Especificación del sistema de diseño (\texttt{DESIGN.md}), guía operativa de flujo (\texttt{FLUJO\_DEL\_SISTEMA.md}) y procedimiento de puesta en marcha sobre Nginx DMZ, Spring Boot y clúster PostgreSQL RAID 10, junto con el plan de copias diarias y recuperación en menos de 2 horas.
+\end{itemize}
+
+%==================== 13 ====================
+\section{Matriz de trazabilidad}
+
+La matriz de trazabilidad vincula de manera bidireccional cada requerimiento funcional (\texttt{RF01} a \texttt{RF24}) con su caso de uso, reglas de negocio, requerimientos no funcionales, clases de dominio, tablas de la base de datos, diagramas UML y criterio de aceptación verificable en la Sección 14, garantizando cobertura completa sin requisitos huérfanos.
+
+\begin{landscape}
+\subsection{Matriz principal: requisitos funcionales -- diseño -- verificación}
+{\small
+\begin{longtable}{p{1.0cm} p{2.6cm} p{1.4cm} p{2.0cm} p{2.1cm} p{2.6cm} p{2.6cm} p{2.4cm} p{2.4cm}}
+\toprule
+\encabezado \textbf{ID} & \textbf{Requisito} & \textbf{Caso Uso} & \textbf{Reglas Negocio} & \textbf{RNF Aplicables} & \textbf{Clases Dominio} & \textbf{Tablas BD} & \textbf{Diagramas UML} & \textbf{Criterio Aceptación} \\
+\midrule
+\endhead
+RF01 & Registrar producto & CU01 & RN01 & RNF06, RNF07 & Producto & PRODUCTO & D01, D02, D12 & CA-FUNC-01 \\
+RF02 & Precios multimoneda & CU01 & RN01, RN02 & RNF06, RNF07 & PrecioProducto, TipoCambio & PRECIO\_\newline PRODUCTO, TIPO\_CAMBIO & D01, D02, D03, D10 & CA-FUNC-02 \\
+RF03 & Gestionar traducciones & CU01 & RN01 & RNF07, RNF12 & Traduccion-\newline Producto & TRADUCCION\_\newline PRODUCTO & D01, D02, D10 & CA-FUNC-02 \\
+RF04 & Consultar catálogo & CU01 & RN01, RN02 & RNF05, RNF06, RNF07 & Producto, PrecioProducto & PRODUCTO, PRECIO\_PRODUCTO & D01, D02, D03 & CA-FUNC-02 \\
+RF05 & Registrar cliente & CU02 & RN04, RN20 & RNF01, RNF02, RNF08 & Cliente & CLIENTE, AUDITORIA & D01, D02, D12, D13 & CA-FUNC-03 \\
+RF06 & Gestionar direcciones & CU02 & RN04, RN06 & RNF07, RNF12 & Direccion & DIRECCION & D01, D02, D13 & CA-FUNC-03 \\
+RF07 & Gestionar carrito & CU03 & RN01, RN02, RN06 & RNF06, RNF12 & Pedido, DetallePedido & PEDIDO, DETALLE\_PEDIDO & D01, D02, D03 & CA-FUNC-04 \\
+RF08 & Registrar pedido & CU04 & RN02, RN05, RN07 & RNF04, RNF08 & Pedido, DetallePedido & PEDIDO, DETALLE\_PEDIDO & D01, D02, D03, D08 & CA-FUNC-04 \\
+RF09 & Calcular impuestos & CU04 & RN07, RN12 & RNF06, RNF07 & Pedido, DetallePedido & PEDIDO, PRODUCTO & D01, D03, D06, D10 & CA-FUNC-04 \\
+RF10 & Cotizar envío & CU04 & RN07, RN12 & RNF06, RNF11 & Envio, Pedido & ENVIO, PEDIDO & D01, D03, D06, D10 & CA-FUNC-04 \\
+RF11 & Procesar pago & CU05 & RN08, RN09, RN11 & RNF01, RNF03, RNF04 & Pago, Pedido & PAGO, PEDIDO, AUDITORIA & D01, D02, D04, D07 & CA-FUNC-05 \\
+RF12 & Actualizar tipos cambio & CU01 & RN03 & RNF06, RNF11 & TipoCambio & TIPO\_CAMBIO, AUDITORIA & D01, D02, D03, D10 & CA-FUNC-02 \\
+RF13 & Controlar reembolsos & CU06 & RN10, RN16, RN19 & RNF02, RNF04, RNF08 & Reembolso, Pago & REEMBOLSO, PAGO, AUDITORIA & D01, D02, D07, D08 & CA-FUNC-06 \\
+RF14 & Generar guía envío & CU07 & RN08, RN13, RN14 & RNF04, RNF11 & Envio, Pedido & ENVIO, PEDIDO & D01, D02, D05, D09 & CA-FUNC-07 \\
+RF15 & Seguir envío & CU08 & RN13 & RNF05, RNF11 & Envio & ENVIO & D01, D02, D05, D09, D15 & CA-FUNC-07 \\
+RF16 & Emitir factura & CU09 & RN15, RN16 & RNF04, RNF08 & Factura, Pedido & FACTURA, PEDIDO, AUDITORIA & D01, D02, D06, D14 & CA-FUNC-08 \\
+RF17 & Emitir nota crédito & CU09 & RN16 & RNF04, RNF08 & Factura, Reembolso & FACTURA, REEMBOLSO & D01, D02, D07 & CA-FUNC-08 \\
+RF18 & Notificar cliente & CU10 & RN01, RN13, RN15 & RNF07, RNF11 & Cliente, Pedido & AUDITORIA & D01, D04, D05, D14 & CA-FUNC-09 \\
+RF19 & Devoluciones (defectos) & CU11 & RN05, RN10, RN19 & RNF04, RNF08, RNF12 & Pedido, Producto, Reembolso & PEDIDO, PRODUCTO, REEMBOLSO & D01, D02, D07, D08 & CA-FUNC-06 \\
+RF20 & Reportes (país/venta/idioma) & CU12 & RN05, RN09, RN17 & RNF02, RNF06 & Pedido, Pago, Factura & Consultas solo lectura & D01, D10, D12 & CA-FUNC-10 \\
+RF21 & Seguridad y hasheo & CU14 & RN17, RN18, RN20 & RNF01, RNF02, RNF08 & Usuario, Auditoria & USUARIO, AUDITORIA & D01, D02, D10, D12 & CA-FUNC-11 \\
+RF22 & Configurar parámetros & CU13 & RN03, RN12, RN20 & RNF08, RNF09 & TipoCambio, Producto & Tablas paramétricas & D01, D10, D12 & CA-FUNC-12 \\
+RF23 & Registrar auditoría & CU14 & RN17, RN18, RN20 & RNF01, RNF08 & Auditoria & AUDITORIA & D01, D02, D10, D14 & CA-FUNC-11 \\
+RF24 & Estadísticas y demanda & CU12 & RN09, RN17 & RNF02, RNF06 & Producto, Pedido, DetallePedido & Consultas analíticas & D01, D10, D12 & CA-FUNC-10 \\
+\bottomrule
+\end{longtable}
+}
+\end{landscape}
+
+%==================== 14 ====================
+\section{Criterios de aceptación}
+
+Los criterios de aceptación establecen las condiciones concretas y comprobables que debe cumplir el sistema para aprobar su validación funcional y técnica.
+
+\subsection{Criterios de aceptación funcionales}
+\begin{itemize}
+\item \textbf{CA-FUNC-01 (Registro de productos -- RF01):} Al registrar un producto con SKU único, peso $>0$, dimensiones y \texttt{codigo\_arancelario}, se guarda correctamente en \texttt{PRODUCTO}. Si el SKU está duplicado o falta un dato obligatorio, el sistema rechaza el registro e informa el error.
+\item \textbf{CA-FUNC-02 (Multimoneda, traducciones y tasas -- RF02, RF03, RF04, RF12):} El precio mostrado en otra divisa coincide exactamente con el precio base en USD multiplicado por la tasa vigente redondeado a 2 decimales, y al cambiar entre ES, EN y PT se actualiza el catálogo sin recargar ni perder sesión. Si el proveedor cambiario falla, se conserva la última tasa válida y se emite alerta.
+\item \textbf{CA-FUNC-03 (Clientes y direcciones -- RF05, RF06):} Solo se registran clientes con correo único, contraseña almacenada como hash y al menos una dirección válida para un país habilitado; correos repetidos o formatos inválidos son rechazados.
+\item \textbf{CA-FUNC-04 (Carrito, pedido, impuestos y flete -- RF07, RF08, RF09, RF10):} No se permite agregar cantidades mayores al stock disponible. Antes de pagar, el sistema muestra el desglose completo (\texttt{subtotal}, \texttt{impuestos} por país/código arancelario y \texttt{costo\_envio} según peso tasable) y congela la moneda, \texttt{tipo\_venta} e \texttt{idioma\_operacion} en estado \texttt{CREADO}.
+\item \textbf{CA-FUNC-05 (Pagos internacionales -- RF11):} Al confirmarse el cobro como \texttt{APROBADO} por la pasarela, el pedido cambia a \texttt{PAGADO}, se descuenta el stock en firme y se registra el pago en la moneda cobrada junto con su \texttt{equivalente\_base} en USD. Ante rechazo, el pedido sigue en \texttt{CREADO}.
+\item \textbf{CA-FUNC-06 (Devoluciones por productos defectuosos y reembolsos -- RF13, RF19):} Toda solicitud por \texttt{PRODUCTO\_DEFECTUOSO} exige motivo y evidencia; al aprobarse, las unidades dañadas se retiran del stock vendible, el reembolso acumulado nunca supera el $100\%$ del monto pagado y se dispara la nota de crédito vinculada.
+\item \textbf{CA-FUNC-07 (Guías de envío y seguimiento -- RF14, RF15):} Solo los pedidos en estado \texttt{PAGADO} con datos aduaneros completos permiten generar un \texttt{numero\_guia} único. Los cambios de estado (\texttt{EN\_TRANSITO}, \texttt{EN\_ADUANA}, \texttt{ENTREGADO}, \texttt{DEVUELTO}) se actualizan y muestran al cliente en su idioma.
+\item \textbf{CA-FUNC-08 (Facturación y notas de crédito -- RF16, RF17):} Cada venta pagada genera una única factura correlativa en estado \texttt{EMITIDA}. El sistema bloquea cualquier intento de edición o borrado físico de la factura; los ajustes por reembolso generan una Nota de Crédito vinculada.
+\item \textbf{CA-FUNC-09 (Notificaciones localizadas -- RF18):} Todo hito de pago, guía, factura o resolución de devolución dispara automáticamente una notificación redactada en el idioma preferido del cliente.
+\item \textbf{CA-FUNC-10 (Reportes controlados y estadísticas de empresa -- RF20, RF24):} Los reportes gerenciales permiten filtrar y cruzar datos por \textbf{país}, \textbf{tipo de venta} e \textbf{idioma}, coincidiendo exactamente con los totales de base de datos, y el tablero estadístico presenta el ranking real de las mayores solicitudes y productos más demandados por los clientes.
+\item \textbf{CA-FUNC-11 (Seguridad independiente, hasheo y auditoría -- RF21, RF23):} El módulo de Seguridad opera separado de la Administración del Sistema; las contraseñas se guardan únicamente como hash \texttt{bcrypt}, los usuarios desactivados no pueden ingresar pero conservan su historial, y ninguna acción crítica omite su registro inmutable en \texttt{AUDITORIA}.
+\item \textbf{CA-FUNC-12 (Parámetros operativos -- RF22):} El Administrador del Sistema puede dar de alta nuevos países, monedas, idiomas y tasas de impuestos sin modificar código, pero recibe acceso denegado si intenta modificar roles de seguridad, hashes o registros de auditoría.
+\end{itemize}
+
+\subsection{Criterios de aceptación no funcionales (medibles)}
+\begin{itemize}
+\item \textbf{CA-NF-01 (Seguridad y hasheo):} Ninguna contraseña aparece en texto plano; todas usan \texttt{bcrypt} (cost 12); bloqueo tras 5 intentos fallidos y cierre de sesión a los 15 minutos de inactividad.
+\item \textbf{CA-NF-02 (PCI DSS y confidencialidad):} Cero números PAN o códigos CVV almacenados en base de datos; tráfico $100\%$ cifrado con HTTPS/TLS 1.3 y cumplimiento estricto de RBAC.
+\item \textbf{CA-NF-03 (Rendimiento bajo carga):} Catálogo multimoneda en $< 2$ segundos y registro de pedido/pago en $< 4$ segundos con 100 usuarios concurrentes.
+\item \textbf{CA-NF-04 (Disponibilidad e integridad):} Disponibilidad $\ge 99.5\%$ en operación $24\times7$ y reversión atómica completa (\texttt{ROLLBACK}) ante fallas a mitad de transacción.
+\item \textbf{CA-NF-05 (Interoperabilidad y recuperación):} Llamadas REST externas con \textit{timeout} de 15 segundos y hasta 3 reintentos idempotentes; respaldo diario restaurable con RTO $< 2$ horas.
+\end{itemize}
+
+\subsection{Condiciones globales de aceptación del proyecto}
+El proyecto se considera aceptado cuando se cumple el $100\%$ de los criterios funcionales (\texttt{CA-FUNC-01} a \texttt{CA-FUNC-12}), se verifican los criterios no funcionales medibles, la matriz de trazabilidad cubre los 24 requisitos funcionales sin vacíos y no existen errores críticos de saldos, reembolsos excedidos, permisos de seguridad o pérdida de auditoría.
+
+%==================== 15 ====================
+\section{Conclusiones}
+
+El presente proyecto ha desarrollado de manera integral el análisis y diseño de un \textbf{Sistema de Comercio Electrónico Internacional} con soporte multimoneda y multilenguaje, cubriendo los 12 pasos metodológicos del análisis de sistemas junto con su matriz de trazabilidad y criterios de aceptación.
+
+La solución diseñada resuelve la fragmentación operativa del sistema actual (AS-IS) al unificar los módulos de \textbf{Catálogo, Clientes, Pagos Internacionales, Envíos, Facturación, Reportes y Estadísticas} sobre una base de datos relacional normalizada de 14 tablas. Al desacoplar las propiedades físicas del producto de sus traducciones y precios por divisa, la plataforma permite escalar hacia nuevos países, monedas e idiomas de forma puramente paramétrica sin reescribir código.
+
+Asimismo, la incorporación de controles específicos de calidad eleva la robustez empresarial del diseño: la gestión formal de devoluciones por productos defectuosos evita pérdidas y reventa de mercadería dañada mediante reembolsos controlados y notas de crédito; la separación del \textbf{Módulo de Seguridad} fuera de la Administración del Sistema —apoyada en hasheo criptográfico \texttt{bcrypt}, RBAC y auditoría inmutable— protege la integridad de la plataforma; y el módulo de estadísticas y reportes multidimensionales (controlados por país, tipo de venta e idioma) brinda a la gerencia visibilidad directa sobre las mayores solicitudes de los clientes para tomar decisiones basadas en datos.
+
+De este modo, el documento entrega una base arquitectónica, documental y verificable lista para pasar a la fase de construcción e implantación.
+
+\end{document}

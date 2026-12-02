@@ -1,22 +1,25 @@
 import React, { useEffect, useState } from 'react';
 import { AlertTriangle, MapPin, Package, Radar, Search } from 'lucide-react';
 import { apiFetch, UsuarioSesion } from '../api';
+import { IdiomaCode, TEXTOS } from '../i18n';
+import { CopyCodeButton } from './CopyCodeButton';
 import { StatusBadge } from './StatusBadge';
 
 interface Props {
   codigoInicial?: string;
   usuario: UsuarioSesion;
   token: string;
+  idioma: IdiomaCode;
 }
 
-const ETAPAS = [
-  { id: 'PENDIENTE', label: '1. Preparado / Etiqueta CN23' },
-  { id: 'EN_TRANSITO', label: '2. En Tránsito Internacional' },
-  { id: 'EN_ADUANA', label: '3. Inspección Aduanera' },
-  { id: 'ENTREGADO', label: '4. Entregado al Destinatario' }
-];
-
-export const RastreoEnvioView: React.FC<Props> = ({ codigoInicial, usuario, token }) => {
+export const RastreoEnvioView: React.FC<Props> = ({ codigoInicial, usuario, token, idioma }) => {
+  const t = TEXTOS[idioma];
+  const ETAPAS = [
+    { id: 'PENDIENTE', label: t.rastreoEtapa1 },
+    { id: 'EN_TRANSITO', label: t.rastreoEtapa2 },
+    { id: 'EN_ADUANA', label: t.rastreoEtapa3 },
+    { id: 'ENTREGADO', label: t.rastreoEtapa4 }
+  ];
   const [codigo, setCodigo] = useState(codigoInicial || '');
   const [resultado, setResultado] = useState<any | null>(null);
   const [misGuias, setMisGuias] = useState<{ guia: string; idPedido: number; estado: string }[]>([]);
@@ -80,15 +83,13 @@ export const RastreoEnvioView: React.FC<Props> = ({ codigoInicial, usuario, toke
           <h2 className="view-title icon-inline" style={{ margin: 0 }}>
             <Radar size={22} />
             {esOperadorConsulta
-              ? 'Consulta Operativa de Seguimiento por Guía (CU08 / RF15)'
-              : `Seguimiento Logístico de tus Envíos — ${usuario.nombre}`}
+              ? t.rastreoTituloOperador
+              : `${t.rastreoTituloCliente} — ${usuario.nombre}`}
           </h2>
           <StatusBadge estado="APROBADO" texto={`ROL: ${usuario.rol}`} />
         </div>
         <p style={{ color: 'var(--color-text-muted)', marginTop: 0, fontSize: '13px' }}>
-          {esOperadorConsulta
-            ? 'Ingrese cualquier Número de Guía Internacional (ej. CG-2026-000731, DHL-2026-004192) o #ID de Pedido para auditar el estado aduanero en tiempo real.'
-            : 'Consulta tus guías internacionales activas o ingresa un número de guía para ver hitos aduaneros, operador y fecha estimada de entrega.'}
+          {esOperadorConsulta ? t.rastreoSubOperador : t.rastreoSubCliente}
         </p>
 
         <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center', marginTop: '12px' }}>
@@ -101,7 +102,7 @@ export const RastreoEnvioView: React.FC<Props> = ({ codigoInicial, usuario, toke
             onKeyDown={(e) => e.key === 'Enter' && buscarGuia()}
           />
           <button className="btn btn-primary" onClick={() => buscarGuia()} disabled={cargando}>
-            <Search size={16} /> {cargando ? 'Consultando...' : 'Rastrear Envío'}
+            <Search size={16} /> {cargando ? t.rastreoConsultando : t.rastreoBtn}
           </button>
 
           {esOperadorConsulta ? (
@@ -156,6 +157,7 @@ export const RastreoEnvioView: React.FC<Props> = ({ codigoInicial, usuario, toke
                 <strong className="mono" style={{ fontSize: '18px', color: 'var(--color-brand)' }}>
                   Guía {resultado.numero_guia}
                 </strong>
+                <CopyCodeButton valor={resultado.numero_guia} etiqueta="Número de guía copiado" />
                 <StatusBadge estado={resultado.estado} />
                 <StatusBadge estado={resultado.estado_pedido} texto={`Pedido #${resultado.id_pedido}: ${resultado.estado_pedido}`} />
               </div>
@@ -208,7 +210,7 @@ export const RastreoEnvioView: React.FC<Props> = ({ codigoInicial, usuario, toke
           <div className="form-grid" style={{ marginTop: '18px' }}>
             <div style={{ backgroundColor: 'var(--color-bg)', padding: '16px', borderRadius: '12px', border: '1px solid var(--color-border)' }}>
               <strong className="icon-inline" style={{ marginBottom: '10px' }}>
-                <MapPin size={16} /> Historial Cronológico de Eventos y Aduana
+                <MapPin size={16} /> {t.rastreoHistorialTitulo}
               </strong>
               {resultado.eventos?.length > 0 ? (
                 resultado.eventos.map((ev: any, idx: number) => (
@@ -227,7 +229,7 @@ export const RastreoEnvioView: React.FC<Props> = ({ codigoInicial, usuario, toke
 
             <div style={{ backgroundColor: 'var(--color-bg)', padding: '16px', borderRadius: '12px', border: '1px solid var(--color-border)' }}>
               <strong className="icon-inline" style={{ marginBottom: '10px' }}>
-                <Package size={16} /> Contenido Declarado en Aduana (Partidas HS)
+                <Package size={16} /> {t.rastreoContenidoTitulo}
               </strong>
               {resultado.detalles?.map((d: any, idx: number) => (
                 <div

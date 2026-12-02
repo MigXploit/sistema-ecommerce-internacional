@@ -236,10 +236,15 @@ class PrototipoAceptacionTest {
                         .header("Authorization", "Bearer " + tokenLog))
                 .andExpect(status().isNotFound());
 
-        // 2. Filtro de rango de precio (precioMin y precioMax - RF04)
+        // 2. Filtro de rango de precio (precioMin y precioMax - RF04) e integridad RN01 en catálogo público
         mvc.perform(get("/api/catalogo?idioma=ES&moneda=USD&precioMin=50&precioMax=200"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$").isArray());
+
+        String catPublicoConFlag = mvc.perform(get("/api/catalogo?incluirInactivos=true"))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        assertThat(catPublicoConFlag).doesNotContain("\"traducciones\"");
 
         // 3. Perfil de cliente exclusivo de CLIENTE (RF05) y aislamiento de pedidos para otros roles
         mvc.perform(get("/api/clientes/perfil")

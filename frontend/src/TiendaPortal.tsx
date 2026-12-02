@@ -17,6 +17,8 @@ import {
 import { apiFetch, UsuarioSesion } from './api';
 import { IdiomaCode, MonedaCode, TEXTOS } from './i18n';
 import { ProductCard } from './components/ProductCard';
+import { ProductDetailModal } from './components/ProductDetailModal';
+import { CopyCodeButton } from './components/CopyCodeButton';
 import { CheckoutStepper, ItemCarrito } from './components/CheckoutStepper';
 import { ImmutableTag, StatusBadge } from './components/StatusBadge';
 import { OperationalTable } from './components/OperationalTable';
@@ -48,6 +50,7 @@ interface Props {
   setCarritoAbierto: (v: boolean) => void;
   onCantidadCarritoChange: (n: number) => void;
   onCambiarVista: (v: 'TIENDA' | 'MIS_PEDIDOS' | 'RASTREO') => void;
+  onLimpiarFiltrosGlobales?: () => void;
   onRastrearGuia: (guia: string) => void;
   notificar: (tipo: 'ok' | 'err', msg: string) => void;
   pedirLogin: () => void;
@@ -70,6 +73,7 @@ export const TiendaPortal: React.FC<Props> = ({
   setCarritoAbierto,
   onCantidadCarritoChange,
   onCambiarVista,
+  onLimpiarFiltrosGlobales,
   onRastrearGuia,
   notificar,
   pedirLogin
@@ -79,6 +83,9 @@ export const TiendaPortal: React.FC<Props> = ({
   const [cargandoCatalogo, setCargandoCatalogo] = useState(false);
   const [precioMin, setPrecioMin] = useState<string>('');
   const [precioMax, setPrecioMax] = useState<string>('');
+  const [ordenCatalogo, setOrdenCatalogo] = useState<'DESTACADOS' | 'PRECIO_ASC' | 'PRECIO_DESC' | 'STOCK_DESC'>('DESTACADOS');
+  const [productoDetalle, setProductoDetalle] = useState<any | null>(null);
+  const [filtroEstadoPedidos, setFiltroEstadoPedidos] = useState<'TODOS' | 'PENDIENTES' | 'EN_CURSO' | 'ENTREGADOS' | 'CERRADOS'>('TODOS');
   const [carrito, setCarrito] = useState<ItemCarrito[]>([]);
 
   // Flujo de compra en máximo 4 pasos (RNF12)
@@ -211,12 +218,12 @@ export const TiendaPortal: React.FC<Props> = ({
     }
   };
 
-  const agregarAlCarrito = (prod: any) => {
+  const agregarAlCarrito = (prod: any, cantidadSumar = 1) => {
     setPagoConfirmado(null);
     const existente = carrito.find((i) => i.producto.id_producto === prod.id_producto);
     const cantActual = existente ? existente.cantidad : 0;
 
-    if (cantActual + 1 > prod.stock) {
+    if (cantActual + cantidadSumar > prod.stock) {
       modalErrorValidacionOAduana({
         idioma,
         titulo: 'Stock Máximo Alcanzado (RN06)',
@@ -234,15 +241,15 @@ export const TiendaPortal: React.FC<Props> = ({
       const idx = prev.findIndex((i) => i.producto.id_producto === prod.id_producto);
       if (idx >= 0) {
         const copia = [...prev];
-        copia[idx] = { ...copia[idx], producto: prod, cantidad: copia[idx].cantidad + 1 };
+        copia[idx] = { ...copia[idx], producto: prod, cantidad: copia[idx].cantidad + cantidadSumar };
         return copia;
       }
-      return [...prev, { producto: prod, cantidad: 1 }];
+      return [...prev, { producto: prod, cantidad: cantidadSumar }];
     });
 
     // Toast rápido 3.5s (CU03 - DESIGN.md §5.1) y abrir Checkout Drawer
     toastExito(
-      `${prod.nombre_localizado} ${t.toastCarritoAgregado}`,
+      `${cantidadSumar > 1 ? `${cantidadSumar}× ` : ''}${prod.nombre_localizado} ${t.toastCarritoAgregado}`,
       `${prod.codigo} • ${prod.simboloMoneda} ${Number(prod.precioConvertido).toFixed(2)} ${prod.moneda}`
     );
     setCarritoAbierto(true);
@@ -763,7 +770,35 @@ export const TiendaPortal: React.FC<Props> = ({
           </div>
         )}
 
-        {misPedidos.map((ped) => {
+        {/* Píldoras de filtro rápido por estado en Mis Pedidos */}
+        <div className="filter-pills-row">
+          {[
+            { id: 'TODOS', label: `Todos (${misPedidos.length})` },
+            { id: 'PENDIENTES', label: `Pendientes pago (${misPedidos.filter((p) => p.estado === 'CREADO').length})` },
+            { id: 'EN_CURSO', label: `En proceso / tránsito (${misPedidos.filter((p) => ['PAGADO', 'PREPARADO', 'ENVIADO'].includes(p.estado)).length})` },
+            { id: 'ENTREGADOS', label: `Entregados (${misPedidos.filter((p) => p.estado === 'ENTREGADO').length})` },
+            { id: 'CERRADOS', label: `Devueltos / Cancelados (${misPedidos.filter((p) => ['DEVUELTO', 'CANCELADO'].includes(p.estado)).length})` }
+          ].map((fp) => (
+            <button
+              key={fp.id}
+              type="button"
+              className={`filter-pill-btn ${filtroEstadoPedidos === fp.id ? 'active' : ''}`}
+              onClick={() => setFiltroEstadoPedidos(fp.id as any)}
+            >
+              {fp.label}
+            </button>
+          ))}
+        </div>
+
+        {misPedidos
+          .filter((ped) => {
+            if (filtroEstadoPedidos === 'PENDIENTES') return ped.estado === 'CREADO';
+            if (filtroEstadoPedidos === 'EN_CURSO') return ['PAGADO', 'PREPARADO', 'ENVIADO'].includes(ped.estado);
+            if (filtroEstadoPedidos === 'ENTREGADOS') return ped.estado === 'ENTREGADO';
+            if (filtroEstadoPedidos === 'CERRADOS') return ['DEVUELTO', 'CANCELADO'].includes(ped.estado);
+            return true;
+          })
+          .map((ped) => {
           let eventos: any[] = [];
           try {
             eventos = ped.envio?.eventos_tracking ? JSON.parse(ped.envio.eventos_tracking) : [];
@@ -819,7 +854,11 @@ export const TiendaPortal: React.FC<Props> = ({
                   {ped.envio ? (
                     <div style={{ marginTop: '8px' }}>
                       <div className="mono" style={{ fontSize: '12px', color: 'var(--color-text-muted)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '6px' }}>
-                        <span>Guía: <b>{ped.envio.numero_guia}</b> • Operador: {ped.envio.operador}</span>
+                        <span className="icon-inline">
+                          <span>Guía: <b>{ped.envio.numero_guia}</b></span>
+                          <CopyCodeButton valor={ped.envio.numero_guia} etiqueta="Número de guía copiado" />
+                          <span>• {ped.envio.operador}</span>
+                        </span>
                         <button
                           className="btn btn-sm btn-outline"
                           onClick={() => onRastrearGuia(ped.envio.numero_guia)}
@@ -883,8 +922,11 @@ export const TiendaPortal: React.FC<Props> = ({
                             }}
                           >
                             <div>
-                              <StatusBadge estado={f.tipo_documento} />{' '}
-                              <code className="mono" style={{ fontWeight: 700 }}>{f.numero}</code>
+                              <span className="icon-inline">
+                                <StatusBadge estado={f.tipo_documento} />
+                                <code className="mono" style={{ fontWeight: 700 }}>{f.numero}</code>
+                                <CopyCodeButton valor={f.numero} etiqueta="Número de comprobante copiado" />
+                              </span>
                               <div className="mono" style={{ fontSize: '12px', color: 'var(--color-text-muted)' }}>
                                 Total: {Number(f.total).toFixed(2)} {f.moneda}
                               </div>
@@ -1170,7 +1212,7 @@ export const TiendaPortal: React.FC<Props> = ({
         </div>
       </section>
 
-      {/* BARRA COMPACTA DE RANGO DE PRECIOS Y CONTEO (RF04) */}
+      {/* BARRA COMPACTA DE RANGO DE PRECIOS, ORDENAMIENTO Y CONTEO (RF04) */}
       <div
         id="catalogo-grid"
         className="card card-compact"
@@ -1183,13 +1225,29 @@ export const TiendaPortal: React.FC<Props> = ({
           <span className="mono" style={{ fontSize: '12px', color: 'var(--color-text-muted)' }}>
             ({productos.length} productos • {moneda})
           </span>
+          {busqueda.trim() && (
+            <span className="status-badge status-warn">
+              Búsqueda: "{busqueda.trim()}"
+            </span>
+          )}
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+          <select
+            aria-label={t.ordenarPor}
+            style={{ width: 'auto', fontSize: '12px', padding: '6px 10px' }}
+            value={ordenCatalogo}
+            onChange={(e) => setOrdenCatalogo(e.target.value as any)}
+          >
+            <option value="DESTACADOS">{t.ordenarPor}: {t.ordenDestacados}</option>
+            <option value="PRECIO_ASC">{t.ordenPrecioAsc}</option>
+            <option value="PRECIO_DESC">{t.ordenPrecioDesc}</option>
+            <option value="STOCK_DESC">{t.ordenStockDesc}</option>
+          </select>
           <input
             type="number"
             className="mono"
-            style={{ width: '125px' }}
+            style={{ width: '115px' }}
             placeholder={`${t.precioMinLabel} (${moneda})`}
             value={precioMin}
             onChange={(e) => setPrecioMin(e.target.value)}
@@ -1199,19 +1257,21 @@ export const TiendaPortal: React.FC<Props> = ({
           <input
             type="number"
             className="mono"
-            style={{ width: '125px' }}
+            style={{ width: '115px' }}
             placeholder={`${t.precioMaxLabel} (${moneda})`}
             value={precioMax}
             onChange={(e) => setPrecioMax(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && cargarCatalogo()}
           />
           <button className="btn btn-sm btn-primary" onClick={cargarCatalogo}>{t.buscarBtn}</button>
-          {(precioMin || precioMax) && (
+          {(precioMin || precioMax || busqueda.trim() || categoria !== 'TODAS') && (
             <button
               className="btn btn-sm btn-outline"
               onClick={() => {
                 setPrecioMin('');
                 setPrecioMax('');
+                setOrdenCatalogo('DESTACADOS');
+                onLimpiarFiltrosGlobales?.();
                 setTimeout(cargarCatalogo, 0);
               }}
             >
@@ -1221,7 +1281,7 @@ export const TiendaPortal: React.FC<Props> = ({
         </div>
       </div>
 
-      {/* GRILLA LIMPIA DE 4 COLUMNAS CON SKELETONS DE CARGA */}
+      {/* GRILLA LIMPIA DE 4 COLUMNAS CON SKELETONS DE CARGA Y ESTADO VACÍO */}
       {cargandoCatalogo ? (
         <div className="grid-products-4">
           {[1, 2, 3, 4].map((n) => (
@@ -1238,18 +1298,56 @@ export const TiendaPortal: React.FC<Props> = ({
             </div>
           ))}
         </div>
+      ) : productos.length === 0 ? (
+        <div className="empty-state-card">
+          <ShoppingBag size={34} color="var(--color-text-muted)" />
+          <strong style={{ color: 'var(--color-text)', fontSize: '15px' }}>{t.sinResultadosCatalogo}</strong>
+          <button
+            className="btn btn-primary btn-sm"
+            onClick={() => {
+              setPrecioMin('');
+              setPrecioMax('');
+              setOrdenCatalogo('DESTACADOS');
+              onLimpiarFiltrosGlobales?.();
+              setTimeout(cargarCatalogo, 0);
+            }}
+          >
+            {t.verTodoCatalogo}
+          </button>
+        </div>
       ) : (
         <div className="grid-products-4">
-          {productos.map((p) => (
-            <ProductCard
-              key={p.id_producto}
-              producto={p}
-              idioma={idioma}
-              onAgregar={agregarAlCarrito}
-            />
-          ))}
+          {[...productos]
+            .sort((a, b) => {
+              if (ordenCatalogo === 'PRECIO_ASC') return Number(a.precioConvertido) - Number(b.precioConvertido);
+              if (ordenCatalogo === 'PRECIO_DESC') return Number(b.precioConvertido) - Number(a.precioConvertido);
+              if (ordenCatalogo === 'STOCK_DESC') return Number(b.stock) - Number(a.stock);
+              return 0;
+            })
+            .map((p) => (
+              <ProductCard
+                key={p.id_producto}
+                producto={p}
+                idioma={idioma}
+                onAgregar={(prod) => agregarAlCarrito(prod, 1)}
+                onVerDetalle={(prod) => {
+                  apiFetch(`/api/auth/demanda-producto/${prod.id_producto}?tipo=CONSULTA_PRODUCTO&idioma=${idioma}&moneda=${moneda}`, {
+                    method: 'POST'
+                  }).catch(() => {});
+                  setProductoDetalle(prod);
+                }}
+              />
+            ))}
         </div>
       )}
+
+      {/* MODAL DE DETALLE RÁPIDO DE PRODUCTO (QUICK VIEW) */}
+      <ProductDetailModal
+        producto={productoDetalle}
+        idioma={idioma}
+        onCerrar={() => setProductoDetalle(null)}
+        onAgregarCantidad={(prod, cant) => agregarAlCarrito(prod, cant)}
+      />
 
       {/* CHECKOUT EN 4 PASOS DENTRO DE DRAWER LATERAL DESLIZABLE (RNF12 / RN07) */}
       {renderCheckoutDrawer()}

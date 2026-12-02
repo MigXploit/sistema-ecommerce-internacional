@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { Lock, Printer, X } from 'lucide-react';
 import { ImmutableTag, StatusBadge } from './StatusBadge';
 
@@ -9,6 +9,15 @@ interface Props {
 }
 
 export const DocumentoImprimibleModal: React.FC<Props> = ({ tipo, datos, onCerrar }) => {
+  useEffect(() => {
+    if (!datos) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onCerrar();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [datos, onCerrar]);
+
   if (!datos) return null;
 
   return (

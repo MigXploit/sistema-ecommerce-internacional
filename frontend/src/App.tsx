@@ -1,8 +1,9 @@
 import React, { useEffect, useState } from 'react';
-import { X } from 'lucide-react';
+import { ArrowUp, X } from 'lucide-react';
 import { apiFetch, UsuarioSesion } from './api';
 import { IdiomaCode, MonedaCode, TEXTOS } from './i18n';
 import { HeaderGlobal } from './components/HeaderGlobal';
+import { FooterGlobal } from './components/FooterGlobal';
 import { RastreoEnvioView } from './components/RastreoEnvioView';
 import { AuthPage } from './AuthPage';
 import { TiendaPortal } from './TiendaPortal';
@@ -31,8 +32,15 @@ export default function App() {
   const [busquedaTrigger, setBusquedaTrigger] = useState(0);
   const [carritoAbierto, setCarritoAbierto] = useState(false);
   const [cantidadCarrito, setCantidadCarrito] = useState(0);
+  const [mostrarSubir, setMostrarSubir] = useState(false);
 
   const enModoSeguridad = pestana === 'SEGURIDAD' || usuario?.rol === 'OFICIAL_SEGURIDAD';
+
+  useEffect(() => {
+    const onScroll = () => setMostrarSubir(window.scrollY > 380);
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
 
   // Cambio de idioma con Toast rápido 3.5s (RNF07 / DESIGN.md §5.1)
   const cambiarIdiomaConToast = (nuevoIdioma: IdiomaCode) => {
@@ -262,6 +270,11 @@ export default function App() {
             setCarritoAbierto={setCarritoAbierto}
             onCantidadCarritoChange={setCantidadCarrito}
             onCambiarVista={(v) => navegarConControl(v)}
+            onLimpiarFiltrosGlobales={() => {
+              setBusqueda('');
+              setCategoria('TODAS');
+              setBusquedaTrigger((v) => v + 1);
+            }}
             onRastrearGuia={(guia) => {
               setGuiaRastreo(guia);
               navegarConControl('RASTREO');
@@ -277,7 +290,7 @@ export default function App() {
         {/* SEGUIMIENTO LOGÍSTICO DEDICADO (CU08) */}
         {pestana === 'RASTREO' && usuario && token && (
           <div className="view-animate">
-            <RastreoEnvioView codigoInicial={guiaRastreo} usuario={usuario} token={token} />
+            <RastreoEnvioView codigoInicial={guiaRastreo} usuario={usuario} token={token} idioma={idioma} />
           </div>
         )}
 
@@ -305,6 +318,28 @@ export default function App() {
           </div>
         )}
       </main>
+
+      {/* FOOTER INSTITUCIONAL LIMPIO EN PORTAL TIENDA / CLIENTES */}
+      {usuario?.tipoCuenta !== 'INTERNO' && (
+        <FooterGlobal
+          idioma={idioma}
+          autenticado={Boolean(usuario)}
+          onNavegar={(v) => navegarConControl(v)}
+        />
+      )}
+
+      {/* BOTÓN FLOTANTE DISCRETO VOLVER ARRIBA */}
+      {mostrarSubir && (
+        <button
+          type="button"
+          className="scroll-top-fab"
+          onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+          aria-label="Volver arriba"
+          title="Volver arriba"
+        >
+          <ArrowUp size={18} />
+        </button>
+      )}
     </div>
   );
 }

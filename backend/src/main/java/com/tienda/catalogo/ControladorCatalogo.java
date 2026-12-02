@@ -53,8 +53,14 @@ public class ControladorCatalogo {
             @RequestParam(required = false) BigDecimal precioMin,
             @RequestParam(required = false) BigDecimal precioMax,
             @RequestParam(defaultValue = "false") boolean incluirInactivos,
-            @RequestParam(required = false) String paisCliente
+            @RequestParam(required = false) String paisCliente,
+            HttpServletRequest httpReq
     ) {
+        var sesion = (ServicioJwtRs256.SesionToken) httpReq.getAttribute(FiltroSeguridadRbac.ATTR_SESION);
+        boolean incluirInactivosAutorizado = incluirInactivos
+                && sesion != null
+                && "GESTOR_CATALOGO".equals(sesion.rol());
+
         BigDecimal tasa = obtenerTasaVigente(moneda);
         String simbolo = obtenerSimboloMoneda(moneda);
 
@@ -75,7 +81,7 @@ public class ControladorCatalogo {
             LEFT JOIN traduccion_producto t_es  ON t_es.id_producto = p.id_producto AND t_es.idioma = 'ES'
             WHERE (? = TRUE OR (p.estado = TRUE AND p.stock > 0))
             ORDER BY p.id_producto ASC
-        """, idioma.toUpperCase(), incluirInactivos);
+        """, idioma.toUpperCase(), incluirInactivosAutorizado);
 
         List<Map<String, Object>> resultado = new ArrayList<>();
         for (Map<String, Object> prod : productos) {
@@ -104,7 +110,7 @@ public class ControladorCatalogo {
             item.put("tasaAplicada", tasa);
             item.put("precioConvertido", precioConvertido);
             item.put("pesoVolumetricoKg", pesoVol);
-            if (incluirInactivos) {
+            if (incluirInactivosAutorizado) {
                 item.put("traducciones", jdbc.queryForList(
                         "SELECT idioma, nombre, descripcion FROM traduccion_producto WHERE id_producto = ?", idProd));
                 item.put("precios", jdbc.queryForList(

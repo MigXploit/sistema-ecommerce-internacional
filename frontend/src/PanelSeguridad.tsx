@@ -205,14 +205,20 @@ export const PanelSeguridad: React.FC<Props> = ({ token, usuario, notificar }) =
             onClick={() => setSeccion('AUDITORIA')}
           >
             <span className="icon-inline"><ScrollText size={16} /> Auditoría Inmutable</span>
-            <ChevronRight size={15} />
+            <span className="icon-inline" style={{ gap: '4px' }}>
+              <span className="sidebar-count-pill" style={{ backgroundColor: 'rgba(255,255,255,0.14)', color: '#FFFFFF' }}>{bitacora.length}</span>
+              <ChevronRight size={15} />
+            </span>
           </button>
           <button
             className={`sidebar-nav-btn ${seccion === 'DIRECTORIO' ? 'active' : ''}`}
             onClick={() => setSeccion('DIRECTORIO')}
           >
             <span className="icon-inline"><Users size={16} /> Directorio RBAC y Hashes</span>
-            <ChevronRight size={15} />
+            <span className="icon-inline" style={{ gap: '4px' }}>
+              <span className="sidebar-count-pill" style={{ backgroundColor: 'rgba(255,255,255,0.14)', color: '#FFFFFF' }}>{cuentas.length}</span>
+              <ChevronRight size={15} />
+            </span>
           </button>
           <button
             className={`sidebar-nav-btn ${seccion === 'ALTA_BCRYPT' ? 'active' : ''}`}

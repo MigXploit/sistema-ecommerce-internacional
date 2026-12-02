@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from 'react';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { ChevronLeft, ChevronRight, Search } from 'lucide-react';
 
 export interface ColumnaTabla<T = any> {
   key: string;
@@ -17,6 +17,7 @@ interface OperationalTableProps<T = any> {
   datos: T[];
   filasPorPagina?: number;
   emptyMessage?: string;
+  buscable?: boolean;
 }
 
 export function OperationalTable<T = any>({
@@ -27,18 +28,38 @@ export function OperationalTable<T = any>({
   columnas,
   datos,
   filasPorPagina = 8,
-  emptyMessage = 'No se encontraron registros para el criterio seleccionado.'
+  emptyMessage = 'No se encontraron registros para el criterio seleccionado.',
+  buscable = true
 }: OperationalTableProps<T>) {
   const [pagina, setPagina] = useState(1);
+  const [filtroTexto, setFiltroTexto] = useState('');
+
+  const datosFiltrados = useMemo(() => {
+    const q = filtroTexto.trim().toLowerCase();
+    if (!q) return datos;
+    return datos.filter((fila) =>
+      Object.values(fila as Record<string, unknown>).some((val) => {
+        if (val === null || val === undefined) return false;
+        if (typeof val === 'object') {
+          try {
+            return JSON.stringify(val).toLowerCase().includes(q);
+          } catch {
+            return false;
+          }
+        }
+        return String(val).toLowerCase().includes(q);
+      })
+    );
+  }, [datos, filtroTexto]);
 
   useEffect(() => {
     setPagina(1);
-  }, [datos.length]);
+  }, [datosFiltrados.length]);
 
-  const totalPaginas = Math.max(1, Math.ceil(datos.length / filasPorPagina));
+  const totalPaginas = Math.max(1, Math.ceil(datosFiltrados.length / filasPorPagina));
   const paginaSegura = Math.min(pagina, totalPaginas);
   const inicio = (paginaSegura - 1) * filasPorPagina;
-  const filasVisibles = datos.slice(inicio, inicio + filasPorPagina);
+  const filasVisibles = datosFiltrados.slice(inicio, inicio + filasPorPagina);
 
   return (
     <section className="op-table-card">
@@ -51,11 +72,20 @@ export function OperationalTable<T = any>({
             </div>
           )}
         </div>
-        {accionesCabecera && (
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center' }}>
-            {accionesCabecera}
-          </div>
-        )}
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center' }}>
+          {buscable && datos.length > 0 && (
+            <div className="op-table-search">
+              <Search size={14} className="op-table-search-icon" />
+              <input
+                value={filtroTexto}
+                placeholder="Filtrar tabla..."
+                aria-label="Filtrar registros en tabla"
+                onChange={(e) => setFiltroTexto(e.target.value)}
+              />
+            </div>
+          )}
+          {accionesCabecera}
+        </div>
       </div>
 
       {filtrosSlot && <div className="op-table-filters">{filtrosSlot}</div>}
@@ -93,7 +123,8 @@ export function OperationalTable<T = any>({
 
       <div className="op-table-pagination">
         <span className="mono">
-          Mostrando {datos.length === 0 ? 0 : inicio + 1}–{Math.min(inicio + filasPorPagina, datos.length)} de {datos.length} registros
+          Mostrando {datosFiltrados.length === 0 ? 0 : inicio + 1}–{Math.min(inicio + filasPorPagina, datosFiltrados.length)} de {datosFiltrados.length} registros
+          {filtroTexto.trim() ? ` (filtrados de ${datos.length})` : ''}
         </span>
         {totalPaginas > 1 && (
           <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>

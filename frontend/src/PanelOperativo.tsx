@@ -26,6 +26,7 @@ import {
 import { apiFetch, UsuarioSesion } from './api';
 import { OperationalTable } from './components/OperationalTable';
 import { ImmutableTag, StatusBadge } from './components/StatusBadge';
+import { CopyCodeButton } from './components/CopyCodeButton';
 import { DocumentoImprimibleModal } from './components/DocumentoImprimibleModal';
 import {
   modalBloqueoSeguridadInmutabilidad,
@@ -547,10 +548,41 @@ export const PanelOperativo: React.FC<Props> = ({
     }
   };
 
+  const claseAcentoRol =
+    rol === 'LOGISTICA'
+      ? 'role-accent-logistics'
+      : rol === 'FACTURACION' || rol === 'GERENTE'
+        ? 'role-accent-finance'
+        : rol === 'ADMINISTRADOR'
+          ? 'role-accent-admin'
+          : 'role-accent-brand';
+
+  const obtenerContadorSeccion = (id: string): number | null => {
+    if (id === 'INVENTARIO') return productos.length;
+    if (id === 'INSPECCION') return solicitudesDev.filter((s) => s.estado === 'PENDIENTE').length;
+    if (id === 'TODOS_PEDIDOS') return todosPedidos.length;
+    if (id === 'GUIAS') return bandejaLog.pendientesGuia.length;
+    if (id === 'TRANSITO') return bandejaLog.despachos.length;
+    if (id === 'COMPROBANTES') return facturas.length;
+    if (id === 'PAISES_IMPUESTOS') return parametros?.paises?.length ?? null;
+    if (id === 'MONEDAS_TASAS') return parametros?.monedas?.length ?? null;
+    if (id === 'ARANCELES_HS') return aranceles.length;
+    return null;
+  };
+
+  const stockTotalVendible = productos.reduce((acc, p) => acc + Number(p.stock || 0), 0);
+  const stockTotalCuarentena = productos.reduce((acc, p) => acc + Number(p.stock_defectuoso || 0), 0);
+  const reclamosPendientes = solicitudesDev.filter((s) => s.estado === 'PENDIENTE').length;
+  const reembolsosAprobados = solicitudesDev.filter((s) => s.estado === 'APROBADO').length;
+  const enviosEnCurso = bandejaLog.despachos.filter((e) => ['PENDIENTE', 'EN_TRANSITO', 'EN_ADUANA'].includes(e.estado)).length;
+  const enviosEntregados = bandejaLog.despachos.filter((e) => e.estado === 'ENTREGADO').length;
+  const totalFacturasCom = facturas.filter((f) => f.tipo_documento === 'FACTURA').length;
+  const totalNotasCred = facturas.filter((f) => f.tipo_documento === 'NOTA_CREDITO').length;
+
   return (
     <div className="admin-shell">
-      {/* BARRA LATERAL IZQUIERDA FIJA RBAC (Colapsa en horizontal en < 768px - DESIGN.md §3.E / RNF13) */}
-      <aside className="admin-sidebar">
+      {/* BARRA LATERAL IZQUIERDA FIJA RBAC CON ACENTO DEPARTAMENTAL (DESIGN.md §3.E / RNF13) */}
+      <aside className={`admin-sidebar ${claseAcentoRol}`}>
         <div className="sidebar-role-badge">
           <div style={{ fontSize: '11px', color: 'var(--color-text-muted)', fontWeight: 700, textTransform: 'uppercase' }}>
             Módulo Autorizado RBAC
@@ -562,16 +594,22 @@ export const PanelOperativo: React.FC<Props> = ({
           <div className="mono" style={{ fontSize: '11px', color: 'var(--color-text-muted)' }}>@{usuario.identificador}</div>
         </div>
 
-        {secciones.map((sec) => (
-          <button
-            key={sec.id}
-            className={`sidebar-nav-btn ${seccionActiva === sec.id ? 'active' : ''}`}
-            onClick={() => setSeccionActiva(sec.id)}
-          >
-            <span className="icon-inline">{sec.icon} {sec.label}</span>
-            <ChevronRight size={15} />
-          </button>
-        ))}
+        {secciones.map((sec) => {
+          const cont = obtenerContadorSeccion(sec.id);
+          return (
+            <button
+              key={sec.id}
+              className={`sidebar-nav-btn ${seccionActiva === sec.id ? 'active' : ''}`}
+              onClick={() => setSeccionActiva(sec.id)}
+            >
+              <span className="icon-inline">{sec.icon} {sec.label}</span>
+              <span className="icon-inline" style={{ gap: '4px' }}>
+                {cont !== null && <span className="sidebar-count-pill">{cont}</span>}
+                <ChevronRight size={15} />
+              </span>
+            </button>
+          );
+        })}
 
         <button className="btn btn-sm btn-outline" style={{ marginTop: '8px' }} onClick={cargarDatosRol}>
           <RefreshCw size={14} /> Sincronizar Datos
@@ -580,6 +618,74 @@ export const PanelOperativo: React.FC<Props> = ({
 
       {/* CONTENIDO OPERATIVO PRINCIPAL */}
       <div>
+        {/* KPIs Contextuales Rápidos por Rol Operativo */}
+        {rol === 'GESTOR_CATALOGO' && (
+          <div className="kpi-grid">
+            <div className="kpi-box">
+              <small style={{ color: 'var(--color-text-muted)', fontWeight: 600 }}>Productos en Catálogo Maestro</small>
+              <div className="kpi-val" style={{ color: 'var(--color-brand)' }}>{productos.length}</div>
+            </div>
+            <div className="kpi-box" style={{ borderLeftColor: 'var(--color-accent)' }}>
+              <small style={{ color: 'var(--color-text-muted)', fontWeight: 600 }}>Stock Vendible Total (RN01)</small>
+              <div className="kpi-val" style={{ color: 'var(--color-accent)' }}>{stockTotalVendible} uds</div>
+            </div>
+            <div className="kpi-box" style={{ borderLeftColor: 'var(--state-err-text)' }}>
+              <small style={{ color: 'var(--color-text-muted)', fontWeight: 600 }}>Unidades Aisladas Cuarentena (RN19)</small>
+              <div className="kpi-val" style={{ color: 'var(--state-err-text)' }}>{stockTotalCuarentena} uds</div>
+            </div>
+          </div>
+        )}
+
+        {rol === 'GESTOR_PEDIDOS' && (
+          <div className="kpi-grid">
+            <div className="kpi-box" style={{ borderLeftColor: 'var(--color-sec-accent)' }}>
+              <small style={{ color: 'var(--color-text-muted)', fontWeight: 600 }}>Reclamos Pendientes de Inspección</small>
+              <div className="kpi-val" style={{ color: 'var(--color-sec-accent)' }}>{reclamosPendientes}</div>
+            </div>
+            <div className="kpi-box" style={{ borderLeftColor: 'var(--color-accent)' }}>
+              <small style={{ color: 'var(--color-text-muted)', fontWeight: 600 }}>Reembolsos Aprobados con NC</small>
+              <div className="kpi-val" style={{ color: 'var(--color-accent)' }}>{reembolsosAprobados}</div>
+            </div>
+            <div className="kpi-box">
+              <small style={{ color: 'var(--color-text-muted)', fontWeight: 600 }}>Pedidos Registrados en Sistema</small>
+              <div className="kpi-val">{todosPedidos.length}</div>
+            </div>
+          </div>
+        )}
+
+        {rol === 'LOGISTICA' && (
+          <div className="kpi-grid">
+            <div className="kpi-box" style={{ borderLeftColor: '#0284C7' }}>
+              <small style={{ color: 'var(--color-text-muted)', fontWeight: 600 }}>Pagados Listos para Guía (CU07)</small>
+              <div className="kpi-val" style={{ color: '#0284C7' }}>{bandejaLog.pendientesGuia.length}</div>
+            </div>
+            <div className="kpi-box" style={{ borderLeftColor: 'var(--color-sec-accent)' }}>
+              <small style={{ color: 'var(--color-text-muted)', fontWeight: 600 }}>Envíos en Tránsito / Aduana (CU08)</small>
+              <div className="kpi-val" style={{ color: 'var(--color-sec-accent)' }}>{enviosEnCurso}</div>
+            </div>
+            <div className="kpi-box" style={{ borderLeftColor: 'var(--color-accent)' }}>
+              <small style={{ color: 'var(--color-text-muted)', fontWeight: 600 }}>Entregas Internacionales Completadas</small>
+              <div className="kpi-val" style={{ color: 'var(--color-accent)' }}>{enviosEntregados}</div>
+            </div>
+          </div>
+        )}
+
+        {rol === 'FACTURACION' && (
+          <div className="kpi-grid">
+            <div className="kpi-box" style={{ borderLeftColor: 'var(--color-accent)' }}>
+              <small style={{ color: 'var(--color-text-muted)', fontWeight: 600 }}>Facturas Comerciales Inmutables</small>
+              <div className="kpi-val" style={{ color: 'var(--color-accent)' }}>{totalFacturasCom}</div>
+            </div>
+            <div className="kpi-box" style={{ borderLeftColor: 'var(--color-sec-accent)' }}>
+              <small style={{ color: 'var(--color-text-muted)', fontWeight: 600 }}>Notas de Crédito Vinculadas (RN16)</small>
+              <div className="kpi-val" style={{ color: 'var(--color-sec-accent)' }}>{totalNotasCred}</div>
+            </div>
+            <div className="kpi-box">
+              <small style={{ color: 'var(--color-text-muted)', fontWeight: 600 }}>Total Comprobantes Emitidos</small>
+              <div className="kpi-val">{facturas.length}</div>
+            </div>
+          </div>
+        )}
         {/* 1. GESTOR DE CATÁLOGO (CU01) */}
         {rol === 'GESTOR_CATALOGO' && seccionActiva === 'INVENTARIO' && (
           <OperationalTable
@@ -814,7 +920,10 @@ export const PanelOperativo: React.FC<Props> = ({
                 mono: true,
                 render: (e) => (
                   <div>
-                    <strong>{e.numero_guia}</strong>
+                    <span className="icon-inline">
+                      <strong>{e.numero_guia}</strong>
+                      <CopyCodeButton valor={e.numero_guia} etiqueta="Guía copiada" />
+                    </span>
                     <div style={{ fontSize: '11px', color: 'var(--color-text-muted)' }}>{e.etiqueta_exportacion}</div>
                   </div>
                 )
@@ -881,7 +990,17 @@ export const PanelOperativo: React.FC<Props> = ({
             }
             columnas={[
               { key: 'tipo_documento', titulo: 'Tipo', render: (f) => <StatusBadge estado={f.tipo_documento} /> },
-              { key: 'numero', titulo: 'Número Correlativo', mono: true, render: (f) => <strong>{f.numero}</strong> },
+              {
+                key: 'numero',
+                titulo: 'Número Correlativo',
+                mono: true,
+                render: (f) => (
+                  <span className="icon-inline">
+                    <strong>{f.numero}</strong>
+                    <CopyCodeButton valor={f.numero} etiqueta="Comprobante copiado" />
+                  </span>
+                )
+              },
               { key: 'id_pedido', titulo: 'Pedido / Cliente', render: (f) => `Pedido #${f.id_pedido} — ${f.nombre_cliente}` },
               { key: 'pais', titulo: 'Jurisdicción / ID Fiscal', mono: true, render: (f) => `${f.pais} (${f.datos_fiscales_cliente})` },
               { key: 'subtotal', titulo: 'Subtotal + Imp.', mono: true, render: (f) => `${Number(f.subtotal).toFixed(2)} + ${Number(f.impuestos).toFixed(2)} ${f.moneda}` },
@@ -929,6 +1048,68 @@ export const PanelOperativo: React.FC<Props> = ({
                 <small style={{ color: 'var(--color-text-muted)', fontWeight: 600 }}>Tasa de Devolución por Defectos</small>
                 <div className="kpi-val" style={{ color: 'var(--color-sec-accent)' }}>
                   {estadisticas.tasaDevolucionDefectosPct}%
+                </div>
+              </div>
+            </div>
+
+            {/* GRÁFICOS VISUALES CSS PUROS DE DESEMPEÑO POR MERCADO Y DEMANDA (CU12) */}
+            <div className="chart-grid">
+              <div className="chart-card">
+                <strong className="icon-inline" style={{ fontSize: '14px' }}>
+                  <Globe size={16} color="#0F4C81" /> Desempeño por Mercado Internacional (USD)
+                </strong>
+                <div className="chart-bar-list">
+                  {(() => {
+                    const mercados = estadisticas.desempenoPorMercado || [];
+                    const maxVol = Math.max(1, ...mercados.map((m: any) => Number(m.volumen_usd || 0)));
+                    return mercados.map((m: any) => {
+                      const vol = Number(m.volumen_usd || 0);
+                      const pct = Math.max(6, Math.round((vol / maxVol) * 100));
+                      return (
+                        <div className="chart-bar-row" key={m.pais}>
+                          <div className="chart-bar-meta">
+                            <span><strong>{m.nombre_pais}</strong> ({m.pais}) • {m.cantidad_pedidos} ped.</span>
+                            <strong className="mono" style={{ color: 'var(--color-brand)' }}>${vol.toFixed(2)} USD</strong>
+                          </div>
+                          <div className="chart-bar-track">
+                            <div className="chart-bar-fill" style={{ width: `${pct}%` }} />
+                          </div>
+                        </div>
+                      );
+                    });
+                  })()}
+                </div>
+              </div>
+
+              <div className="chart-card">
+                <strong className="icon-inline" style={{ fontSize: '14px' }}>
+                  <TrendingUp size={16} color="#059669" /> Top Productos Más Demandados (RF24)
+                </strong>
+                <div className="chart-bar-list">
+                  {(() => {
+                    const topProds = (estadisticas.rankingProductosDemandados || []).slice(0, 5);
+                    const maxScore = Math.max(
+                      1,
+                      ...topProds.map((p: any) => Number(p.solicitudes_clientes || 0) + Number(p.unidades_vendidas || 0))
+                    );
+                    return topProds.map((p: any) => {
+                      const score = Number(p.solicitudes_clientes || 0) + Number(p.unidades_vendidas || 0);
+                      const pct = Math.max(8, Math.round((score / maxScore) * 100));
+                      return (
+                        <div className="chart-bar-row" key={p.id_producto}>
+                          <div className="chart-bar-meta">
+                            <span><strong>{p.nombre}</strong> <code className="mono">({p.codigo})</code></span>
+                            <span className="mono" style={{ color: 'var(--color-accent)', fontWeight: 700 }}>
+                              {p.unidades_vendidas} vend. • {p.solicitudes_clientes} cons.
+                            </span>
+                          </div>
+                          <div className="chart-bar-track">
+                            <div className="chart-bar-fill emerald" style={{ width: `${pct}%` }} />
+                          </div>
+                        </div>
+                      );
+                    });
+                  })()}
                 </div>
               </div>
             </div>

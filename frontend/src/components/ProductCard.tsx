@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ShoppingCart } from 'lucide-react';
+import { Eye, ShoppingCart } from 'lucide-react';
 import { IdiomaCode, TEXTOS } from '../i18n';
 import { StatusBadge } from './StatusBadge';
 
@@ -7,16 +7,20 @@ interface ProductCardProps {
   producto: any;
   idioma: IdiomaCode;
   onAgregar: (producto: any) => void;
+  onVerDetalle?: (producto: any) => void;
 }
 
-export const ProductCard: React.FC<ProductCardProps> = ({ producto, idioma, onAgregar }) => {
+export const ProductCard: React.FC<ProductCardProps> = ({ producto, idioma, onAgregar, onVerDetalle }) => {
   const [imgCargada, setImgCargada] = useState(false);
   const t = TEXTOS[idioma];
 
   return (
     <article className="product-card">
-      {/* Contenedor 4:3 con skeleton animado (DESIGN.md §3.B) */}
-      <div className="product-media-4x3">
+      {/* Contenedor 4:3 con skeleton animado y Quick View (DESIGN.md §3.B) */}
+      <div
+        className={`product-media-4x3 ${onVerDetalle ? 'product-media-clickable' : ''}`}
+        onClick={() => onVerDetalle?.(producto)}
+      >
         {!imgCargada && <div className="product-skeleton" />}
         <img
           className="product-img"
@@ -26,6 +30,18 @@ export const ProductCard: React.FC<ProductCardProps> = ({ producto, idioma, onAg
           onLoad={() => setImgCargada(true)}
           onError={() => setImgCargada(true)}
         />
+        {onVerDetalle && (
+          <button
+            type="button"
+            className="product-quickview-pill"
+            onClick={(e) => {
+              e.stopPropagation();
+              onVerDetalle(producto);
+            }}
+          >
+            <Eye size={13} /> {t.verFicha}
+          </button>
+        )}
       </div>
 
       <div className="product-body">
@@ -36,7 +52,13 @@ export const ProductCard: React.FC<ProductCardProps> = ({ producto, idioma, onAg
           </span>
         </div>
 
-        <h3 className="product-title">{producto.nombre_localizado}</h3>
+        <h3
+          className="product-title"
+          style={onVerDetalle ? { cursor: 'pointer' } : undefined}
+          onClick={() => onVerDetalle?.(producto)}
+        >
+          {producto.nombre_localizado}
+        </h3>
         <p className="product-desc">{producto.descripcion_localizada}</p>
 
         <div className="product-meta-mono">

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { Lock, Minus, Package, Plus, ShieldCheck, ShoppingCart, Trash2, X } from 'lucide-react';
 import { IdiomaCode, MonedaCode, TEXTOS } from '../i18n';
 import { StatusBadge } from './StatusBadge';
@@ -91,6 +91,15 @@ export const CheckoutStepper: React.FC<CheckoutStepperProps> = ({
     (acc, it) => acc + Number(it.producto.precioConvertido || 0) * it.cantidad,
     0
   );
+
+  useEffect(() => {
+    if (!abierto) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onCerrar();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [abierto, onCerrar]);
 
   if (!abierto) return null;
 
