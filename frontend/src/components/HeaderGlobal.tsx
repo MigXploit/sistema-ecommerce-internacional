@@ -59,7 +59,8 @@ export const HeaderGlobal: React.FC<HeaderGlobalProps> = ({
 }) => {
   const t = TEXTOS[idioma];
   const esInterno = usuario?.tipoCuenta === 'INTERNO';
-  const puedeRastrear = !esInterno || usuario?.rol === 'LOGISTICA' || usuario?.rol === 'GESTOR_PEDIDOS';
+  const enAuth = pestanaActiva === 'AUTH';
+  const puedeRastrear = !enAuth && (!esInterno || usuario?.rol === 'LOGISTICA' || usuario?.rol === 'GESTOR_PEDIDOS');
   const destinoLogo = esInterno
     ? usuario?.rol === 'OFICIAL_SEGURIDAD'
       ? 'SEGURIDAD'
@@ -82,11 +83,15 @@ export const HeaderGlobal: React.FC<HeaderGlobalProps> = ({
       {/* NIVEL 1: TOP BAR FINA (#0F172A, 32px alto) */}
       <div className="mp-topbar">
         <div className="mp-topbar-left">
-          <span className="mp-topbar-item mono" title="Tipo de cambio sincronizado vigente (RN02 / RN03)">
-            <span className="fx-dot" />
-            <span>{t.vigenciaTasa}: <strong>1 USD = {tasaValor} {moneda}</strong></span>
-          </span>
-          <span className="mp-topbar-item" style={{ color: '#94A3B8' }}>•</span>
+          {!enAuth && (
+            <>
+              <span className="mp-topbar-item mono" title="Tipo de cambio sincronizado vigente (RN02 / RN03)">
+                <span className="fx-dot" />
+                <span>{t.vigenciaTasa}: <strong>1 USD = {tasaValor} {moneda}</strong></span>
+              </span>
+              <span className="mp-topbar-item" style={{ color: '#94A3B8' }}>•</span>
+            </>
+          )}
           <span className="mp-topbar-item">
             <Scale size={14} /> {t.avisoAduanaTopbar}
           </span>
@@ -104,25 +109,27 @@ export const HeaderGlobal: React.FC<HeaderGlobalProps> = ({
             <option value="PT">PT — Português</option>
           </select>
 
-          <select
-            aria-label="Selector de Moneda"
-            className="mp-topbar-select mono"
-            value={moneda}
-            onChange={(e) => setMoneda(e.target.value as MonedaCode)}
-          >
-            {parametros?.monedas?.map((m: any) => (
-              <option key={m.codigo_moneda} value={m.codigo_moneda}>
-                {m.codigo_moneda} ({m.simbolo})
-              </option>
-            )) || (
-              <>
-                <option value="USD">USD ($)</option>
-                <option value="BRL">BRL (R$)</option>
-                <option value="BOB">BOB (Bs)</option>
-                <option value="EUR">EUR (€)</option>
-              </>
-            )}
-          </select>
+          {!enAuth && (
+            <select
+              aria-label="Selector de Moneda"
+              className="mp-topbar-select mono"
+              value={moneda}
+              onChange={(e) => setMoneda(e.target.value as MonedaCode)}
+            >
+              {parametros?.monedas?.map((m: any) => (
+                <option key={m.codigo_moneda} value={m.codigo_moneda}>
+                  {m.codigo_moneda} ({m.simbolo})
+                </option>
+              )) || (
+                <>
+                  <option value="USD">USD ($)</option>
+                  <option value="BRL">BRL (R$)</option>
+                  <option value="BOB">BOB (Bs)</option>
+                  <option value="EUR">EUR (€)</option>
+                </>
+              )}
+            </select>
+          )}
         </div>
       </div>
 
@@ -144,8 +151,14 @@ export const HeaderGlobal: React.FC<HeaderGlobalProps> = ({
           </div>
         </button>
 
-        {/* Barra de Búsqueda Central solo para Tienda / Clientes; para Funcionarios muestra indicador de rol RBAC */}
-        {!esInterno ? (
+        {/* Barra de Búsqueda Central solo en Tienda/Clientes (oculta en AuthPage y en Funcionarios Internos) */}
+        {enAuth ? (
+          <div style={{ display: 'flex', justifyContent: 'center' }}>
+            <span className="mono" style={{ fontSize: '12px', color: 'var(--color-text-muted)' }}>
+              Acceso Seguro • JWT RS256 + Bcrypt-12
+            </span>
+          </div>
+        ) : !esInterno ? (
           <form className="mp-search-pill" onSubmit={handleSubmitSearch}>
             <select
               aria-label="Categoría de búsqueda"
@@ -249,8 +262,8 @@ export const HeaderGlobal: React.FC<HeaderGlobalProps> = ({
             </button>
           )}
 
-          {/* Carrito únicamente visible para visitantes y clientes (nunca para funcionarios internos) */}
-          {!esInterno && (
+          {/* Carrito únicamente visible para visitantes y clientes fuera de AuthPage */}
+          {!esInterno && !enAuth && (
             <button className="mp-cart-btn" onClick={onAbrirCarrito} aria-label="Abrir carrito">
               <ShoppingCart size={17} />
               <span key={cantidadCarrito} className="cart-count-badge">

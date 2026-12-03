@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import {
   AlertTriangle,
   CreditCard,
+  Download,
   Plane,
   Printer,
   Radar,
@@ -15,6 +16,7 @@ import {
   X
 } from 'lucide-react';
 import { apiFetch, UsuarioSesion } from './api';
+import { descargarComprobantePdf } from './utils/pdfExport';
 import { IdiomaCode, MonedaCode, TEXTOS } from './i18n';
 import { ProductCard } from './components/ProductCard';
 import { ProductDetailModal } from './components/ProductDetailModal';
@@ -937,7 +939,13 @@ export const TiendaPortal: React.FC<Props> = ({
                                 className="btn btn-sm btn-outline"
                                 onClick={() => setComprobanteModal({ ...f, nombre_cliente: usuario.nombre })}
                               >
-                                <Printer size={14} /> Ver / Imprimir
+                                <Printer size={14} /> Ver / Fecha
+                              </button>
+                              <button
+                                className="btn btn-sm btn-accent"
+                                onClick={() => descargarComprobantePdf({ ...f, nombre_cliente: usuario.nombre })}
+                              >
+                                <Download size={14} /> PDF
                               </button>
                             </div>
                           </div>

@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import {
   ChevronRight,
+  Download,
   FlaskConical,
   KeyRound,
   Pencil,
@@ -11,6 +12,7 @@ import {
   X
 } from 'lucide-react';
 import { apiFetch, UsuarioSesion } from './api';
+import { descargarAuditoriaPdf, descargarDirectorioRbacPdf } from './utils/pdfExport';
 import { OperationalTable } from './components/OperationalTable';
 import { ImmutableTag, StatusBadge } from './components/StatusBadge';
 import {
@@ -236,9 +238,17 @@ export const PanelSeguridad: React.FC<Props> = ({ token, usuario, notificar }) =
               titulo="Bitácora de Auditoría Inmutable (Tabla AUDITORIA — RF23 / RNF08 / RN17)"
               subtitulo="Registros protegidos a nivel de aplicación y mediante trigger de base de datos PostgreSQL contra UPDATE o DELETE."
               accionesCabecera={
-                <button className="btn btn-audit-probe" onClick={simularIntentoAlteracionAuditoriaRn17}>
-                  <FlaskConical size={14} /> Simular intento de alteración (Prueba de auditoría RN17)
-                </button>
+                <>
+                  <button
+                    className="btn btn-sm btn-accent"
+                    onClick={() => descargarAuditoriaPdf(bitacoraFiltrada, filtroEntidad)}
+                  >
+                    <Download size={14} /> Descargar Auditoría PDF
+                  </button>
+                  <button className="btn btn-audit-probe" onClick={simularIntentoAlteracionAuditoriaRn17}>
+                    <FlaskConical size={14} /> Simular intento de alteración (Prueba de auditoría RN17)
+                  </button>
+                </>
               }
               filtrosSlot={
                 <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
@@ -285,9 +295,17 @@ export const PanelSeguridad: React.FC<Props> = ({ token, usuario, notificar }) =
               titulo="Directorio de Usuarios Internos, Roles RBAC y Hashes Bcrypt (Tabla USUARIO — RF21 / RN18)"
               subtitulo="RN18: Las cuentas con historial no admiten borrado físico; únicamente desactivación lógica preservando su trazabilidad."
               accionesCabecera={
-                <button className="btn btn-audit-probe" onClick={simularIntentoBorradoUsuarioRn18}>
-                  <FlaskConical size={14} /> Simular intento de alteración / borrado físico (Prueba RN18)
-                </button>
+                <>
+                  <button
+                    className="btn btn-sm btn-accent"
+                    onClick={() => descargarDirectorioRbacPdf(cuentas)}
+                  >
+                    <Download size={14} /> Descargar Directorio PDF
+                  </button>
+                  <button className="btn btn-audit-probe" onClick={simularIntentoBorradoUsuarioRn18}>
+                    <FlaskConical size={14} /> Simular intento de alteración / borrado físico (Prueba RN18)
+                  </button>
+                </>
               }
               columnas={[
                 { key: 'id_usuario', titulo: 'ID', mono: true, render: (u) => `#${u.id_usuario}` },

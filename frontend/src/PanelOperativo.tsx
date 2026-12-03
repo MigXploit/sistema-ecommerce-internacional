@@ -29,6 +29,11 @@ import { ImmutableTag, StatusBadge } from './components/StatusBadge';
 import { CopyCodeButton } from './components/CopyCodeButton';
 import { DocumentoImprimibleModal } from './components/DocumentoImprimibleModal';
 import {
+  descargarComprobantePdf,
+  descargarEtiquetaCn23Pdf,
+  descargarReporteGerencialPdf
+} from './utils/pdfExport';
+import {
   modalBloqueoSeguridadInmutabilidad,
   modalConfirmarAprobacionReembolso,
   modalErrorValidacionOAduana,
@@ -942,6 +947,12 @@ export const PanelOperativo: React.FC<Props> = ({
                     >
                       <Printer size={14} /> Etiqueta CN23
                     </button>
+                    <button
+                      className="btn btn-sm btn-accent"
+                      onClick={() => descargarEtiquetaCn23Pdf(e)}
+                    >
+                      <Download size={14} /> PDF
+                    </button>
                     {e.estado === 'PENDIENTE' && (
                       <button className="btn btn-sm btn-primary" onClick={() => avanzarEstadoEnvio(e.id_envio, 'EN_TRANSITO', 'Paquete recolectado por operador internacional')}>
                         <Truck size={14} /> Despachar a Tránsito
@@ -1011,12 +1022,20 @@ export const PanelOperativo: React.FC<Props> = ({
                 render: (f) => (
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', alignItems: 'flex-start' }}>
                     <ImmutableTag />
-                    <button
-                      className="btn btn-sm btn-outline"
-                      onClick={() => setDocImprimible({ tipo: 'COMPROBANTE', datos: f })}
-                    >
-                      <Printer size={14} /> Ver / Imprimir
-                    </button>
+                    <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+                      <button
+                        className="btn btn-sm btn-outline"
+                        onClick={() => setDocImprimible({ tipo: 'COMPROBANTE', datos: f })}
+                      >
+                        <Printer size={14} /> Ver / Fecha
+                      </button>
+                      <button
+                        className="btn btn-sm btn-accent"
+                        onClick={() => descargarComprobantePdf(f)}
+                      >
+                        <Download size={14} /> PDF
+                      </button>
+                    </div>
                     {f.factura_origen_numero && (
                       <span className="mono" style={{ fontSize: '11px', color: 'var(--color-text-muted)' }}>
                         Vinculada a {f.factura_origen_numero}
@@ -1120,11 +1139,17 @@ export const PanelOperativo: React.FC<Props> = ({
                 subtitulo={`Coincidencias exactas: ${reporteMulti.cantidadRegistros} pedidos • Total consolidado en moneda base: $${Number(reporteMulti.totalConsolidadoUsd).toFixed(2)} USD`}
                 accionesCabecera={
                   <>
+                    <button
+                      className="btn btn-sm btn-primary"
+                      onClick={() => descargarReporteGerencialPdf(reporteMulti, filtros)}
+                    >
+                      <Download size={15} /> Descargar PDF (CU12)
+                    </button>
                     <button className="btn btn-sm btn-accent" onClick={exportarReporteCsv}>
                       <Download size={15} /> Exportar CSV (CU12)
                     </button>
                     <button className="btn btn-sm btn-outline" onClick={() => window.print()}>
-                      <Printer size={15} /> Imprimir / PDF
+                      <Printer size={15} /> Imprimir
                     </button>
                   </>
                 }
@@ -1235,6 +1260,25 @@ export const PanelOperativo: React.FC<Props> = ({
                 <div><label>Idioma Defecto</label><input className="mono" value={nuevoPais.idiomaDefecto} onChange={(e) => setNuevoPais({ ...nuevoPais, idiomaDefecto: e.target.value })} required /></div>
                 <div><label>Tasa IVA (0 a 1)</label><input className="mono" type="number" step="0.01" value={nuevoPais.tasaIva} onChange={(e) => setNuevoPais({ ...nuevoPais, tasaIva: e.target.value })} required /></div>
                 <div><label>Tarifa Zona USD/kg</label><input className="mono" type="number" step="0.5" value={nuevoPais.tarifaZonaUsdKg} onChange={(e) => setNuevoPais({ ...nuevoPais, tarifaZonaUsdKg: e.target.value })} required /></div>
+                <div>
+                  <label>Categorías Restringidas (coma)</label>
+                  <input
+                    value={nuevoPais.categoriasRestringidas}
+                    placeholder="Ej. Alimentos Perecederos, Químicos"
+                    onChange={(e) => setNuevoPais({ ...nuevoPais, categoriasRestringidas: e.target.value })}
+                  />
+                </div>
+                <div>
+                  <label style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                    <input
+                      type="checkbox"
+                      style={{ width: 'auto' }}
+                      checked={nuevoPais.habilitado}
+                      onChange={(e) => setNuevoPais({ ...nuevoPais, habilitado: e.target.checked })}
+                    />
+                    País Habilitado (RN12)
+                  </label>
+                </div>
                 <div><button type="submit" className="btn btn-primary" style={{ width: '100%' }}>Guardar País Paramétrico</button></div>
               </form>
             </div>
@@ -1248,7 +1292,31 @@ export const PanelOperativo: React.FC<Props> = ({
                 { key: 'tasa_iva', titulo: 'Tasa IVA', mono: true, render: (p) => `${(Number(p.tasa_iva) * 100).toFixed(1)}%` },
                 { key: 'tarifa_zona_usd_kg', titulo: 'Tarifa Contingencia', mono: true, render: (p) => `$${Number(p.tarifa_zona_usd_kg).toFixed(2)} USD/kg` },
                 { key: 'categorias_restringidas', titulo: 'Categorías Restringidas', render: (p) => p.categorias_restringidas || 'Ninguna' },
-                { key: 'habilitado', titulo: 'Estado', render: (p) => <StatusBadge estado={p.habilitado ? 'HABILITADO' : 'RECHAZADO'} texto={p.habilitado ? 'HABILITADO' : 'BLOQUEADO RN12'} /> }
+                { key: 'habilitado', titulo: 'Estado', render: (p) => <StatusBadge estado={p.habilitado ? 'HABILITADO' : 'RECHAZADO'} texto={p.habilitado ? 'HABILITADO' : 'BLOQUEADO RN12'} /> },
+                {
+                  key: 'editar',
+                  titulo: 'Editar Regla',
+                  render: (p) => (
+                    <button
+                      type="button"
+                      className="btn btn-sm btn-outline"
+                      onClick={() =>
+                        setNuevoPais({
+                          codigoPais: p.codigo_pais,
+                          nombre: p.nombre,
+                          monedaLocal: p.moneda_local,
+                          idiomaDefecto: p.idioma_defecto,
+                          tasaIva: String(p.tasa_iva),
+                          tarifaZonaUsdKg: String(p.tarifa_zona_usd_kg),
+                          categoriasRestringidas: p.categorias_restringidas || '',
+                          habilitado: Boolean(p.habilitado)
+                        })
+                      }
+                    >
+                      <Pencil size={13} /> Cargar
+                    </button>
+                  )
+                }
               ]}
               datos={parametros?.paises || []}
             />

@@ -1,9 +1,10 @@
 import React, { useEffect, useState } from 'react';
-import { AlertTriangle, MapPin, Package, Radar, Search } from 'lucide-react';
+import { AlertTriangle, Download, MapPin, Package, Radar, Search } from 'lucide-react';
 import { apiFetch, UsuarioSesion } from '../api';
 import { IdiomaCode, TEXTOS } from '../i18n';
 import { CopyCodeButton } from './CopyCodeButton';
 import { StatusBadge } from './StatusBadge';
+import { descargarSeguimientoPdf } from '../utils/pdfExport';
 
 interface Props {
   codigoInicial?: string;
@@ -170,13 +171,20 @@ export const RastreoEnvioView: React.FC<Props> = ({ codigoInicial, usuario, toke
                 <strong>Destinatario:</strong> {resultado.nombre_cliente} — {resultado.ciudad}, {resultado.nombre_pais} ({resultado.pais_destino}) CP <code className="mono">{resultado.codigo_postal}</code>
               </div>
             </div>
-            <div style={{ textAlign: 'right' }}>
+            <div style={{ textAlign: 'right', display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '6px' }}>
               <div className="mono" style={{ fontWeight: 700, fontSize: '15px' }}>
                 {Number(resultado.total).toFixed(2)} {resultado.moneda}
               </div>
               <div className="mono" style={{ fontSize: '12px', color: 'var(--color-text-muted)' }}>
                 Peso Tasable: {resultado.peso_tasable} kg
               </div>
+              <button
+                type="button"
+                className="btn btn-sm btn-accent"
+                onClick={() => descargarSeguimientoPdf(resultado)}
+              >
+                <Download size={14} /> Descargar PDF
+              </button>
             </div>
           </div>
 

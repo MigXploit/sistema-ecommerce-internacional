@@ -12,12 +12,14 @@ const ToastMixin = Swal.mixin({
   toast: true,
   position: 'top-end',
   showConfirmButton: false,
+  showCloseButton: true,
   timer: 3500,
   timerProgressBar: true,
   customClass: {
     popup: 'agy-swal-toast',
     title: 'agy-swal-toast-title',
-    htmlContainer: 'agy-swal-toast-html'
+    htmlContainer: 'agy-swal-toast-html',
+    closeButton: 'agy-swal-toast-close'
   },
   didOpen: (toast) => {
     toast.onmouseenter = Swal.stopTimer;

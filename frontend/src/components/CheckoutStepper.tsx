@@ -223,7 +223,7 @@ export const CheckoutStepper: React.FC<CheckoutStepperProps> = ({
                 </button>
                 <button
                   type="button"
-                  className="btn btn-sm btn-clear-cart"
+                  className="btn btn-clear-cart"
                   onClick={onVaciarCarrito}
                 >
                   <Trash2 size={15} /> {t.vaciarCarrito}
@@ -309,6 +309,33 @@ export const CheckoutStepper: React.FC<CheckoutStepperProps> = ({
                   ))}
                 </select>
               </div>
+
+              {(() => {
+                const paisObj = parametros?.paises?.find((p: any) => p.codigo_pais === paisCotizacion);
+                if (!paisObj) return null;
+                if (!paisObj.habilitado) {
+                  return (
+                    <div className="alert alert-err" style={{ margin: 0, fontSize: '12px' }}>
+                      <span>RN12: El país {paisObj.nombre} está deshabilitado para envíos internacionales.</span>
+                    </div>
+                  );
+                }
+                const restSet = new Set(
+                  String(paisObj.categorias_restringidas || '')
+                    .split(',')
+                    .map((s) => s.trim().toLowerCase())
+                    .filter(Boolean)
+                );
+                const bloqueados = carrito.filter((it) => restSet.has(String(it.producto.categoria || '').trim().toLowerCase()));
+                if (bloqueados.length === 0) return null;
+                return (
+                  <div className="alert alert-err" style={{ margin: 0, fontSize: '12px' }}>
+                    <span>
+                      RN12: {paisObj.nombre} restringe la categoría <strong>{bloqueados.map((b) => b.producto.categoria).join(', ')}</strong>. Retire el producto o cambie el país destino.
+                    </span>
+                  </div>
+                );
+              })()}
 
               <div style={{ display: 'flex', justifyContent: 'space-between', gap: '8px' }}>
                 <button className="btn btn-outline" onClick={() => setPaso(1)}>{t.volver}</button>
