@@ -1,149 +1,217 @@
 # Flujo Integral del Sistema de Comercio Electrónico Internacional
 **Universidad Mayor de San Andrés — Carrera de Informática — INF-241 (Paralelo "B") — Grupo 12**
 
-Este documento describe de extremo a extremo el flujo operativo, transaccional y de seguridad del sistema, desde que un cliente internacional ingresa a la tienda hasta el despacho aduanero, la facturación, la postventa por productos defectuosos, los reportes gerenciales y la auditoría inmutable.
+Este documento describe de extremo a extremo el flujo operativo, visual, transaccional y de seguridad de **AndesGlobal Trade**, alineado con la interfaz SPA actual (`React + TypeScript + Vite`), la API REST (`Spring Boot 3.3.4 / Java 21`) y el modelo relacional en 3FN (`PostgreSQL 18` / perfil autónomo `H2`).
+
+---
+
+## Cómo Levantar el Sistema (3 Opciones) y Recomendación para la Defensa
+
+El sistema puede iniciarse de **3 formas distintas** (el backend escucha en `http://localhost:8080` y el frontend en **`http://localhost:5173`**):
+
+### Opción 1 — Un solo comando desde la raíz (`scripts/dev-runner.mjs`) ⭐ *Recomendada*
+Orquesta y levanta **Backend + Frontend juntos** en una sola terminal (funciona tanto en PowerShell como en CMD):
+
+- **A) Modo Prototipo Autónomo (`H2` en memoria, sin instalar/configurar PostgreSQL):**
+  ```powershell
+  node scripts/dev-runner.mjs
+  ```
+- **B) Modo Base de Datos Real (`PostgreSQL 18` — `db_ecommerce_internacional`):**
+  ```powershell
+  # 1. Definir la contraseña de PostgreSQL en la sesión actual
+  $env:DB_PASSWORD = "TU_CONTRASEÑA_POSTGRES"
+  $env:PGPASSWORD  = "TU_CONTRASEÑA_POSTGRES"
+
+  # 2. Inicializar esquema 3FN, triggers y semilla (solo la primera vez)
+  powershell -ExecutionPolicy Bypass -File database/setup_postgres.ps1
+
+  # 3. Levantar Backend (PostgreSQL 18) + Frontend juntos
+  node scripts/dev-runner.mjs postgres
+  ```
+
+### Opción 2 — Dos terminales separadas (comandos nativos)
+Útil para depurar los logs del backend y del frontend en ventanas independientes:
+
+- **Terminal 1 (Backend en `:8080`):**
+  ```powershell
+  cd backend
+  .\mvnw.cmd -DskipTests package
+  # Modo autónomo (H2):
+  java -jar target/ecommerce-internacional.jar --spring.profiles.active=demo
+  # O modo PostgreSQL 18 (definiendo antes $env:DB_PASSWORD):
+  # java -jar target/ecommerce-internacional.jar
+  ```
+- **Terminal 2 (Frontend en `:5173`):**
+  ```powershell
+  cd frontend
+  npm.cmd install
+  npm.cmd run dev
+  ```
+
+### Opción 3 — Lanzadores `.bat` en la carpeta `scripts/`
+Permite iniciar cada servicio con doble clic en Windows sin escribir comandos:
+- `scripts/iniciar-backend-demo.bat` (o `scripts/iniciar-backend-postgres.bat` para PostgreSQL 18)
+- `scripts/iniciar-frontend.bat`
+
+> [!IMPORTANT]
+> **¿Cuál es la mejor opción para la defensa del trabajo (INF-241)?**
+> - **Opción recomendada principal: Opción 1 con PostgreSQL 18 (`node scripts/dev-runner.mjs postgres`)**, porque permite demostrar en vivo ante el docente la base de datos real en `pgAdmin`/`psql`, la persistencia real en disco y los **4 triggers de inmutabilidad en PostgreSQL** (`trg_auditoria_inmutable`, `trg_no_delete_usuario`, `trg_factura_inmutable`, `trg_validar_reembolso`) ejecutándose desde un único comando limpio.
+> - **Plan B instantáneo en vivo: Opción 1 en Modo Autónomo (`node scripts/dev-runner.mjs`)**. Si durante la defensa ocurre algún problema con el servicio local de PostgreSQL, credenciales o una cuenta bloqueada por `RNF01`, arranca todo en 1 comando en segundos con las 14 tablas 3FN y el escenario `D13` listos, y permite reiniciar los datos de fábrica con `Ctrl + C` y volver a ejecutar.
 
 ---
 
 ## Resumen Visual del Ciclo de Vida (7 Fases)
 
 ```
-[Fase 1: Catálogo Multimoneda/Multilenguaje] (Cliente / Gestor de Catálogo)
+[Fase 0: Acceso Autenticado Dividido 50/50] (AuthPage: Cliente Internacional | Personal Interno / Seguridad)
        │
        ▼
-[Fase 2: Carrito, Cotización Aduanera y Pedido CREADO] (4 Pasos - Congelamiento RN02/RN07)
+[Fase 1: Portal Marketplace, Hero y Catálogo 4 Columnas] (Header 3 Niveles • ES/EN/PT • USD/BRL/BOB/EUR)
+       │
+       ▼
+[Fase 2: Checkout Drawer en 4 Pasos] (Carrito → Dirección y RN12 → Cotización RN07 / Congelamiento RN02 → Pedido CREADO)
        │
        ▼
 [Fase 3: Pago Internacional Tokenizado PCI DSS] (Estado PAGADO + Equivalente Base USD RN09)
        │
        ├──────────────────────────────────────────────────────────┐
        ▼                                                          ▼
-[Fase 4: Emisión Automática de Factura Comercial Inmutable]  [Fase 5: Logística, Guía Internacional y Aduana]
- (FAC-PAIS-2026-NNNN • Solo Lectura RN15/RN16)                (PENDIENTE → EN_TRANSITO ↔ EN_ADUANA → ENTREGADO)
+[Fase 4: Factura Comercial Inmutable + PDF]                 [Fase 5: Logística, Guía, CN23 PDF y Rastreo CU08]
+ (FAC-PAIS-2026-NNNN • Solo Lectura RN15/RN16)               (PENDIENTE → EN_TRANSITO ↔ EN_ADUANA → ENTREGADO)
                                                                   │
                                                                   ▼
-                                                     [Fase 6: Postventa y Control de Defectos]
-                                                      (Evidencia RN19 → Cuarentena Stock → Reembolso ≤ 100% + Nota de Crédito)
+                                                     [Fase 6: Postventa, Cuarentena y Nota de Crédito]
+                                                      (Evidencia RN19 → Stock Defectuoso → Reembolso ≤ 100% RN10)
                                                                   │
                                                                   ▼
-                                                     [Fase 7: Reportes Multidimensionales y Auditoría Inmutable]
-                                                      (Gerencia CU12 + Oficial de Seguridad Autónomo CU14 / RN20)
+                                                     [Fase 7: Analítica Gerencial, Parámetros y Seguridad Autónoma]
+                                                      (Gerente CU12 + Admin RN20 + Oficial de Seguridad CU14)
 ```
 
 ---
 
-## Fase 1: Localización, Catálogo y Conversión Multimoneda (`CU01`, `RF01`–`RF04`, `RF12`)
+## Fase 0: Autenticación Dividida y Segregación de Acceso (`AuthPage.tsx`, `CU02`, `RNF01`, `RN18`)
 
-1. **Publicación en Catálogo (`GESTOR_CATALOGO`):**
-   - El Gestor de Catálogo registra cada producto en la tabla `PRODUCTO` con su código `SKU` único, categoría, peso físico en kg (`peso_kg`), dimensiones en cm (`Largo x Ancho x Alto`), partida arancelaria (`codigo_arancelario` HS), stock vendible (`stock`) y precio base en dólares (`precio_base_usd`).
-   - Se registran las traducciones en `TRADUCCION_PRODUCTO` (`ES`, `EN`, `PT`) y el sistema calcula los precios en `PRECIO_PRODUCTO` para cada divisa (`USD`, `BRL`, `BOB`, `EUR`) multiplicando el precio base por la tasa vigente en `TIPO_CAMBIO` (`RN01`, `RN02`).
-   - Si un producto no tiene stock o carece de traducción en el idioma base, no se expone en la tienda (`RN01`).
-2. **Navegación del Cliente Internacional (`CLIENTE`):**
-   - El cliente ingresa al **Portal Tienda** y elige en la esquina superior derecha su **Idioma (`ES | EN | PT`)** y su **Moneda (`USD | BRL | BOB | EUR`)**.
-   - Toda la interfaz, nombres de productos y precios se actualizan en tiempo real sin recargar la página ni perder el carrito.
-   - Cada búsqueda o consulta de producto se asienta automáticamente en `REGISTRO_DEMANDA` para alimentar las estadísticas gerenciales de mayores solicitudes (`RF04`, `RF24`).
+1. **Cabecera Limpia en `AUTH` (`HeaderGlobal.tsx`):**
+   - Al ingresar a **Iniciar Sesión / Acceso Interno**, el sistema oculta automáticamente la barra de búsqueda central, el indicador de tasa vigente (`24h`), el selector de moneda, el botón *Rastrear Envío* y el carrito, mostrando únicamente el selector de idioma (`ES | EN | PT`) y la insignia `Acceso Seguro • JWT RS256 + Bcrypt-12`.
+2. **Vista Dividida 50% / 50% (`AuthPage.tsx`):**
+   - **Panel Izquierdo (Marca y Confianza):** Degradado institucional (`#0F4C81 → #1E3A8A`), insignias de cumplimiento (`PCI DSS Tokenizado RN11`, `Cálculo Aduanero HS RN07`, `Multimoneda 24h RN02`, `Bcrypt Cost 12 + JWT RS256`) y tarjeta de referencia de la operación verificada `D13`.
+   - **Panel Derecho (Selector Píldora y Formularios):**
+     - Selector superior tipo píldora: **`Cliente Internacional`** (`CLIENTE`, con pestañas *Iniciar Sesión* y *Crear Cuenta CU02*) o **`Personal Interno / Seguridad`** (`INTERNO`, acceso exclusivo por login).
+     - Acordeón colapsable **`Acceso Rápido de Demostración (INF-241 — 11 Actores)`** para pruebas en 1 clic sin errores de tipo de cuenta.
+3. **Protección de Credenciales (`ControladorSeguridad.java`):**
+   - Todas las contraseñas se validan con `bcrypt` (factor de costo 12).
+   - Tras **5 intentos fallidos consecutivos (`RNF01`)**, la cuenta queda bloqueada por **15 minutos** (`HTTP 423`).
+   - Las cuentas desactivadas lógicamente (`RN18`, como `ex.operador`) son rechazadas con `HTTP 403` dejando constancia en `AUDITORIA`.
+   - Al autenticarse, el cliente es dirigido al **Portal Tienda** (o directo a **Rastrear Envío** si venía desde ese acceso), el personal operativo a su **Panel RBAC** y el `OFICIAL_SEGURIDAD` a su **Consola Autónoma**.
 
 ---
 
-## Fase 2: Carrito, Cotización Aduanera y Confirmación del Pedido (`CU02`–`CU04`, `RN02`, `RN06`, `RN07`, `RN12`)
+## Fase 1: Portal Marketplace, Header de 3 Niveles y Catálogo (`CU01`, `RF01`–`RF04`, `RF12`)
 
-El flujo de compra se completa en **máximo 4 pasos** (`RNF12`) dentro del `CheckoutStepper`:
+1. **Publicación en Catálogo (`GESTOR_CATALOGO`):**
+   - Desde su barra lateral (*Catálogo y Stock* / *Nuevo Producto*), el Gestor registra o edita cada producto en `PRODUCTO` (`SKU`, categoría, `peso_kg`, `dimensiones`, `codigo_arancelario` HS, `stock` vendible, `precio_base_usd`), junto a sus traducciones en `TRADUCCION_PRODUCTO` (`ES`, `EN`, `PT`).
+   - El sistema calcula los precios en `PRECIO_PRODUCTO` para `USD`, `BRL`, `BOB` y `EUR` según `TIPO_CAMBIO` (`RN01`, `RN02`), y permite sincronizar tasas o probar la contingencia `RN03`.
+   - Si un producto no tiene stock o carece de traducción en el idioma base (`ES`), no se expone en la tienda pública (`RN01`).
+2. **Header Estilo Marketplace de 3 Niveles (`HeaderGlobal.tsx`):**
+   - **Nivel 1 (Top Bar `#0F172A`):** Muestra en vivo `1 USD = ...` en la moneda activa (`RN02/RN03`), aviso de transparencia arancelaria (`RN07`) y selectores de **Idioma (`ES | EN | PT`)** y **Moneda (`USD | BRL | BOB | EUR`)**.
+   - **Nivel 2 (Header Principal `#FFFFFF`):** Logo `AndesGlobal Trade`, barra de búsqueda central redondeada con selector de categoría integrado, botón **`Rastrear Envío`** (`CU08`), acceso de usuario / **`Mis Pedidos`** y botón del **Carrito** con contador animado.
+   - **Nivel 3 (Barra de Categorías):** Chips horizontales para filtrado en 1 clic sin recargar ni perder el carrito.
+3. **Banner Hero y Grilla de 4 Columnas (`TiendaPortal.tsx`):**
+   - **Banner Hero compacto** con llamadas a la acción (*Explorar Catálogo* y *Rastrear Envío*) y 3 tarjetas de beneficios (*Envío global*, *Impuestos claros RN07*, *Devolución garantizada RN19*).
+   - **Barra de filtros y grilla 4 columnas (`ProductCard`):** Permite ordenar por destacados, precio o stock y filtrar por rango de precio (`mín / máx`), mostrando tarjeta en proporción `4:3`, precio en `JetBrains Mono`, *skeletons* de carga y vista rápida (`ProductDetailModal`).
+   - Cada consulta o búsqueda alimenta automáticamente `REGISTRO_DEMANDA` (`RF04`, `RF24`).
 
-1. **Paso 1 — Carrito y Clasificación de Venta (`CU03`):**
-   - El cliente añade productos y ajusta cantidades (`- / +`).
-   - **Validación de Stock (`RN06`):** El sistema impide superar el `stock` vendible disponible.
-   - **Detección de Tipo de Venta (`RF08`):** El sistema clasifica la orden como `MINORISTA` (< 10 unidades), `MAYORISTA` (automático al alcanzar ≥ 10 unidades) o `PROMOCIONAL`.
-2. **Paso 2 — Dirección Internacional y Validación Aduanera (`CU02`, `RN12`):**
-   - El cliente selecciona o registra su dirección postal en `DIRECCION` (validando el formato de código postal según la expresión regular de `PARAM_PAIS`).
-   - **Control Aduanero (`RN12`):** Si el país de destino no está habilitado (ej. `XX`) o si alguno de los productos pertenece a una categoría/partida HS restringida en ese país, el sistema bloquea el avance y muestra un modal explicando la restricción.
-3. **Paso 3 — Cotización Logística, Cálculo Fiscal y Congelamiento (`CU04`, `RN02`, `RN07`):**
-   - **Peso Tasable (Fórmula 7.5.5 #2):** Para cada ítem, el sistema compara el peso físico contra el peso volumétrico:
-     $$\text{Peso Volumétrico (kg)} = \frac{\text{Largo} \times \text{Ancho} \times \text{Alto}}{5000}$$
-     y aplica como **Peso Tasable** el mayor entre la suma física y la suma volumétrica.
-   - **Impuestos y Aranceles (Fórmula 7.5.5 #3):** Calcula el arancel de importación según país y código arancelario (`PARAM_ARANCEL`) más el impuesto local (`tasa_iva` en `PARAM_PAIS`).
-   - **Desglose Obligatorio (`RN07`) y Congelamiento (`RN02`):** Antes de pagar, el cliente visualiza en el resumen lateral fijo (*sticky*):
-     - Subtotal de productos
-     - Impuestos y aranceles estimados
-     - Costo de envío internacional
-     - **Total Congelado** en su moneda y su equivalencia en `USD`
-   - Al pulsar **«Confirmar Pedido»**, se inserta el registro en `PEDIDO` (y sus líneas en `DETALLE_PEDIDO`) con estado inicial **`CREADO`** y la `tasa_aplicada` congelada para proteger la operación de fluctuaciones cambiarias posteriores.
+---
+
+## Fase 2: Checkout en 4 Pasos dentro de Drawer Lateral Deslizable (`CU02`–`CU04`, `RNF12`, `RN02`, `RN06`, `RN07`, `RN12`)
+
+Al pulsar **«Añadir al carrito»** o el ícono del carrito en el header, se abre desde la derecha el **Drawer deslizable de `CheckoutStepper.tsx`**:
+
+1. **Paso 1 — Carrito y Tipo de Venta (`CU03`):**
+   - Ajuste rápido de cantidades (`- / +`), botón rojo individual de **basurero** (`Trash2`) por ítem y botón de ancho completo **«Vaciar carrito»** con confirmación SweetAlert2.
+   - **Validación de Stock (`RN06`):** Impide superar el `stock` vendible disponible.
+   - **Detección de Tipo de Venta (`RF08`):** Clasifica en `MINORISTA` (< 10 unidades), `MAYORISTA` (automático desde ≥ 10 unidades) o `PROMOCIONAL`.
+2. **Paso 2 — Dirección Internacional y Control Aduanero Preventivo (`CU02`, `RN12`):**
+   - El cliente selecciona una dirección guardada o registra una nueva en `DIRECCION` (con validación de código postal). Si aún no inició sesión, el paso muestra aviso para autenticarse antes de confirmar el pedido, manteniendo su carrito.
+   - **Validación Aduanera Exacta (`RN12`):** Si el país está deshabilitado (`XX`) o alguna categoría/partida HS está restringida para ese destino (comparación exacta por token separado por coma en `categorias_restringidas`, evitando falsos bloqueos como confundir `Alimentos` con `Alimentos Perecederos`), la interfaz muestra alerta preventiva y el backend bloquea el avance.
+3. **Paso 3 — Cotización Logística, Desglose Fiscal y Congelamiento (`CU04`, `RN02`, `RN07`):**
+   - El endpoint `POST /api/pedidos/cotizar` calcula en vivo:
+     - **Peso Tasable:** $\max\left(\sum \text{peso\_kg},\; \sum \frac{\text{Largo} \times \text{Ancho} \times \text{Alto}}{5000}\right)$.
+     - **Aranceles e Impuestos (`PARAM_ARANCEL` + `PARAM_PAIS`)** y tarifa del operador seleccionado.
+   - Muestra el desglose obligatorio (`RN07`): Subtotal, Impuestos/Aranceles, Costo de Envío y **Total Congelado** en moneda local y equivalente en `USD`.
+   - Al pulsar **«Confirmar Pedido»** (requiere sesión de cliente), se crea el `PEDIDO` en estado **`CREADO`** congelando la `tasa_aplicada` (`RN02`).
 
 ---
 
 ## Fase 3: Pago Internacional Tokenizado PCI DSS (`CU05`, `RF11`, `RNF03`, `RNF04`, `RN08`, `RN09`, `RN11`)
 
 1. **Paso 4 — Autorización con Token (`RN11`):**
-   - El cliente elige el medio de pago (`TARJETA`, `TRANSFERENCIA` o `BILLETERA_DIGITAL`) y confirma el monto congelado en el modal de verificación.
-   - **Cumplimiento PCI DSS (`RNF03`, `RN11`):** El sistema jamás solicita ni almacena números completos de tarjeta (`PAN`) ni códigos `CVV`; envía únicamente un `token_transaccional` y una clave de idempotencia al adaptador de la Pasarela de Pagos.
+   - El cliente elige el medio (`TARJETA`, `TRANSFERENCIA` o `BILLETERA_DIGITAL`) y confirma el monto congelado en un modal **SweetAlert2** antes de ejecutar el cobro.
+   - **Cumplimiento PCI DSS (`RNF03`, `RN11`):** Jamás se solicitan ni almacenan números de tarjeta (`PAN`) ni `CVV`; solo se envía `token_transaccional` y `claveIdempotencia`.
 2. **Transacción Atómica ACID (`RNF04`):**
-   - **Si la pasarela rechaza el cobro (`Excepción CU05 4a`):** Se registra el intento en `PAGO` con estado `RECHAZADO`, el pedido permanece en estado **`CREADO`** sin descontar stock y el cliente puede reintentar con otro medio.
-   - **Si la pasarela aprueba el cobro (`APROBADO`):** En una única transacción atómica (`@Transactional`):
-     1. Se registra el `PAGO` guardando el monto en la moneda cobrada, su **`equivalente_base` en USD** (`RN09`) y la `referencia_pasarela` única (`PG-REF-...`).
-     2. Se descuenta en firme el `stock` vendible en `PRODUCTO`.
-     3. El `PEDIDO` avanza de `CREADO` a **`PAGADO`** (`RN05`, `RN08`).
-     4. Se dispara automáticamente la emisión de la **Factura Comercial** (`CU09`) y la notificación en el idioma del cliente (`CU10`).
-     5. Se asienta el registro inmutable en `AUDITORIA` (`RN17`).
+   - **Pago rechazado (`Excepción CU05 4a`):** Se registra en `PAGO` como `RECHAZADO` y el pedido queda en **`CREADO`** sin descontar stock (puede reintentarse luego desde **Mis Pedidos**).
+   - **Pago aprobado (`APROBADO`):** En una transacción `@Transactional`:
+     1. Registra el `PAGO` con monto cobrado, **`equivalente_base` en `USD`** (`RN09`) y `referencia_pasarela`.
+     2. Descuenta en firme el `stock` vendible en `PRODUCTO`.
+     3. Avanza el `PEDIDO` de `CREADO` a **`PAGADO`** (`RN05`, `RN08`).
+     4. Emite automáticamente la **Factura Comercial** (`CU09`) y la notificación localizada (`CU10`).
+     5. Registra el evento en `AUDITORIA` (`RN17`).
 
 ---
 
-## Fase 4: Facturación Comercial Inmutable (`CU09`, `RF16`, `RN15`, `RN16`)
+## Fase 4: Facturación Comercial Inmutable y Descarga PDF (`CU09`, `RF16`, `RN15`, `RN16`)
 
-1. **Emisión Correlativa Automática (`RN15`):**
-   - Al aprobarse el pago, el módulo `com.tienda.facturacion` genera una única factura comercial por pedido en la tabla `FACTURA` con numeración correlativa por país (`FAC-{PAIS}-2026-{NNNN}`), los datos fiscales del cliente y el desglose tributario en estado **`EMITIDA`**.
-2. **Inmutabilidad Documental (`RN16`):**
-   - Toda factura emitida se marca en la interfaz con el sello **`🔒 INMUTABLE / SOLO LECTURA`**.
-   - Ni el Responsable de Facturación ni ningún otro rol puede editar o eliminar físicamente una factura (protegido tanto en el backend como por el trigger `trg_factura_inmutable` en PostgreSQL). Cualquier ajuste posterior por devolución se realiza exclusivamente emitiendo una **Nota de Crédito vinculada** (`NC-{PAIS}-2026-{NNNN}`).
-
----
-
-## Fase 5: Despacho Logístico, Guía Internacional y Paso por Aduana (`CU07`, `CU08`, `RN08`, `RN13`, `RN14`, Diagrama `D09`)
-
-1. **Bandeja de Despacho y Emisión de Guía en 1 Clic (`LOGISTICA` — `CU07`):**
-   - El pedido en estado **`PAGADO`** aparece automáticamente en la bandeja del Responsable de Logística (`RN08`).
-   - Al pulsar **«Emitir Guía Internacional»**:
-     - El sistema verifica que todos los productos del pedido tengan `peso_kg > 0`, `dimensiones` y `codigo_arancelario` HS (`RN14`).
-     - Conecta con el Operador Logístico (`Courier Global` / `DHL Express`), genera el número de guía único (`CG-2026-...` / `DHL-2026-...`) y la etiqueta de exportación (`RN13`).
-     - Crea el registro en `ENVIO` con estado **`EN_TRANSITO`**, actualiza el `PEDIDO` a **`ENVIADO`** y notifica al cliente en su idioma (`CU10`).
-2. **Seguimiento Internacional y Aduana (`CU08` / Máquina de Estados `D09`):**
-   - A medida que el paquete avanza, Logística (o el webhook del operador) actualiza los hitos:
-     - `PENDIENTE` → **`EN_TRANSITO`** (salida internacional).
-     - `EN_TRANSITO` → **`EN_ADUANA`** (revisión documental/arancelaria en el país de destino).
-     - `EN_ADUANA` → **`EN_TRANSITO`** (liberado por aduana) o **`DEVUELTO`** (si la importación es rechazada).
-     - `EN_TRANSITO` → **`ENTREGADO`** (recepción final confirmada; el `PEDIDO` pasa también a **`ENTREGADO`**).
-   - El cliente visualiza toda la línea de tiempo actualizada en vivo desde la pestaña **«Mis Pedidos y Envíos»**.
+1. **Emisión Automática y Solo Lectura (`RN15`, `RN16`):**
+   - Cada pago aprobado genera una única factura correlativa por país (`FAC-{PAIS}-2026-{NNNN}`) en estado `EMITIDA`, marcada con **`INMUTABLE / SOLO LECTURA`**.
+   - Tanto el cliente (desde *Mis Pedidos*) como el rol `FACTURACION` pueden visualizar el comprobante en `DocumentoImprimibleModal.tsx` o descargarlo directamente en **PDF** (`descargarComprobantePdf` mediante `jsPDF`).
+   - En el modal de vista previa/impresión se muestra la fecha y hora del **calendario local del equipo** y un selector opcional (`.no-print`) para ajustar la fecha en el PDF/impresión sin modificar jamás el registro inmutable en base de datos (`RN16`).
+2. **Protección contra Alteración o Borrado (`RN05`, `RN16`):**
+   - Ni el Responsable de Facturación ni el cliente pueden editar o borrar facturas emitidas (protegido en backend y por `trg_factura_inmutable` en PostgreSQL).
+   - En **Mis Pedidos**, el botón **«Limpiar / Cancelar pedidos»** únicamente cancela pedidos en estado `CREADO` (`CREADO → CANCELADO`, `RN05`); si existen pedidos pagados o facturados, un modal explica la retención por `RN05/RN16` (ofreciendo restaurar datos demo iniciales si se está en modo prototipo).
 
 ---
 
-## Fase 6: Postventa, Devolución por Producto Defectuoso, Cuarentena y Reembolso (`CU11`, `CU06`, `RF13`, `RF17`, `RF19`, `RN10`, `RN19`)
+## Fase 5: Logística, Etiqueta CN23 PDF, Aduana y Rastreo Autenticado (`CU07`, `CU08`, `RN08`, `RN13`, `RN14`, Diagrama `D09`)
 
-1. **Registro del Reclamo por el Cliente (`CU11`):**
-   - Sobre un pedido en estado **`ENTREGADO`**, el cliente pulsa **«Reportar Producto Defectuoso / Devolución»**.
-   - Selecciona el ítem afectado, la cantidad, la causal tipificada (`PRODUCTO_DEFECTUOSO`, `DANO_TRANSPORTE` o `ERROR_ENVIO`), describe la falla y adjunta la referencia de evidencia fotográfica o informe técnico (`evidencia_ref`).
-   - **Regla `RN19`:** Si la causal es `PRODUCTO_DEFECTUOSO` y falta la evidencia, tanto el modal guiado como el backend y el trigger de base de datos bloquean el registro.
-   - La solicitud queda registrada en `REEMBOLSO` con estado **`PENDIENTE`** y aparece de inmediato en el resumen del pedido del cliente y en la bandeja del `GESTOR_PEDIDOS`.
-2. **Inspección de Calidad, Aislamiento de Stock y Reembolso Controlado (`GESTOR_PEDIDOS` — `CU06`):**
-   - El Gestor de Pedidos revisa la evidencia en su panel y pulsa **«Aprobar, Aislar y Reembolsar»**.
-   - Tras confirmar en el modal de seguridad, el sistema ejecuta atómicamente:
-     1. **Control de Tope (`RN10`):** Verifica que la suma de reembolsos del pago no supere el **100%** del monto originalmente cobrado ($\sum \text{Reembolso} \le \text{Pago.monto}$).
-     2. **Cuarentena de Stock Defectuoso (`RN19`):** Incrementa la columna `stock_defectuoso` del producto afectado sin devolver jamás las unidades dañadas al `stock` vendible (evitando la reventa de mercadería mala).
-     3. **Reversión en Pasarela (`CU06`):** Procesa la devolución monetaria ante la pasarela de pagos, marca el `REEMBOLSO` como **`APROBADO`**, el `PAGO` como **`REEMBOLSADO`** y el `PEDIDO` como **`DEVUELTO`**.
-     4. **Emisión Automática de Nota de Crédito (`RN16`, `RF17`):** Emite en `FACTURA` un documento de tipo **`NOTA_CREDITO`** (`NC-{PAIS}-2026-{NNNN}`) vinculado mediante `id_factura_origen` a la factura comercial original (la cual permanece intacta).
-     5. **Notificación y Auditoría (`CU10`, `RN17`):** Envía el aviso al cliente en su idioma y registra la operación en `AUDITORIA`.
+1. **Emisión de Guía Internacional (`LOGISTICA` — `CU07`):**
+   - Los pedidos en estado `PAGADO` aparecen en la pestaña **Emisión de Guías (CU07)**.
+   - El operador puede primero **«Preparar (Almacén)»** (`PREPARADO` + guía `PENDIENTE`) o **«Emitir y Despachar»** directamente (`ENVIADO` + guía `EN_TRANSITO`) con `Courier Global Express` o `DHL Express International`, validando peso, dimensiones y código HS (`RN14`).
+2. **Tránsito, Aduana y Etiqueta CN23 (`LOGISTICA` — `CU08` / `D09`):**
+   - En **Tránsito y Aduana (CU08)** se gestionan las transiciones válidas:
+     - `PENDIENTE` → `EN_TRANSITO` → `EN_ADUANA` → `EN_TRANSITO` (liberado) o `DEVUELTO` (rechazo aduanero) → **`ENTREGADO`**.
+   - Desde cada fila se puede abrir la vista imprimible o descargar en **PDF** la **Etiqueta de Exportación / Declaración CN23** (`descargarEtiquetaCn23Pdf`).
+3. **Vista Dedicada de Rastreo (`RastreoEnvioView.tsx` — `CU08`):**
+   - **Control de acceso (`RNF02`):** Si un visitante no autenticado pulsa *Rastrear Envío*, es redirigido a `AuthPage.tsx` con un Toast informativo.
+   - **`CLIENTE`:** Ve sus propias guías en 1 clic y no puede consultar guías de terceros (`HTTP 403`).
+   - **`LOGISTICA` y `GESTOR_PEDIDOS`:** Disponen de buscador operativo por número de guía (`CG-...` / `DHL-...`) o `#ID` de pedido.
+   - Permite descargar el historial de eventos logísticos en **PDF** (`descargarSeguimientoPdf`).
 
 ---
 
-## Fase 7: Analítica Gerencial, Parámetros Operativos y Seguridad Independiente (`CU12`, `CU13`, `CU14`, `RN17`, `RN18`, `RN20`)
+## Fase 6: Postventa, Cuarentena de Defectos y Reembolso (`CU11`, `CU06`, `RF13`, `RF17`, `RF19`, `RN10`, `RN19`)
 
-1. **Estadísticas de Demanda y Reportes Multidimensionales (`GERENTE` — `CU12`, `RF20`, `RF24`):**
-   - El Gerente consulta en tiempo real:
-     - **KPIs Consolidados:** Volumen total de ingresos convertidos a moneda base (`USD`), total de pedidos operados y tasa porcentual de devoluciones por productos defectuosos.
-     - **Demanda de Clientes (`RF24`):** Ranking de los productos más solicitados/vendidos y listado de las mayores búsquedas y requerimientos registrados en `REGISTRO_DEMANDA`.
-     - **Reporte Multidimensional Controlado (`RF20`):** Cruce combinable por **País de destino**, **Tipo de venta (`MINORISTA`, `MAYORISTA`, `PROMOCIONAL`)**, **Idioma de operación (`ES`, `EN`, `PT`)**, **Moneda** y **Rango de fechas**, totalizando cada fila en su divisa original y en `USD`.
-2. **Parámetros Operativos sin Recompilar (`ADMINISTRADOR` — `CU13`, `RF22`, `RNF09`):**
-   - El Administrador del Sistema da de alta o actualiza países (`PARAM_PAIS`), tasas de IVA, restricciones aduaneras y monedas (`PARAM_MONEDA`) de forma puramente paramétrica.
-   - **Segregación Estricta (`RN20`):** El `ADMINISTRADOR` no tiene acceso a usuarios, contraseñas, roles ni auditoría. Si intenta invocar `/api/seguridad/**`, el filtro RBAC rechaza la petición con **`HTTP 403 Forbidden`** y asienta automáticamente el intento en `AUDITORIA`.
-3. **Módulo Independiente de Seguridad (`OFICIAL_SEGURIDAD` — `CU14`, `RF21`, `RF23`, `RNF01`, `RNF08`):**
-   - Opera en su propia consola autónoma (`/seguridad`, tema Pizarra `#0F172A` y Ámbar `#D97706`):
-     - **Hasheo `bcrypt` Costo 12 (`RNF01`):** Crea cuentas internas en `USUARIO` aplicando `bcrypt` con factor de costo 12 y *salt* aleatorio único (`$2a$12$...`), bloqueo automático tras 5 intentos fallidos y expiración de sesión JWT `RS256` a los 15 minutos de inactividad.
-     - **Desactivación Lógica (`RN18`):** Impide el borrado físico de cualquier usuario para no romper la integridad referencial del historial; solo permite desactivar o reactivar cuentas lógicamente (`activo = false/true`).
-     - **Bitácora `AUDITORIA` Inmutable (`RNF08`, `RN17`):** Visualiza en modo `🔒 INMUTABLE / SOLO LECTURA` quién ejecutó cada operación crítica, la fecha/hora exacta, la entidad afectada y el resultado, bloqueando cualquier intento de edición o eliminación.
+1. **Solicitud de Devolución (`CLIENTE` — `CU11`):**
+   - Sobre un pedido `ENTREGADO`, el cliente abre el modal guiado, elige el producto afectado, unidades, causal (`PRODUCTO_DEFECTUOSO`, `DANO_TRANSPORTE`, `ERROR_ENVIO`), monto solicitado (≤ 100% del pago), descripción y referencia de evidencia (`RN19`).
+2. **Inspección, Cuarentena y Nota de Crédito (`GESTOR_PEDIDOS` — `CU06`):**
+   - En **Inspección y Reembolsos**, el Gestor revisa la evidencia, puede ajustar el monto parcial/total ≤ 100% (`RN10`) y confirmar en modal SweetAlert2 la aprobación o rechazo.
+   - Si aprueba: aumenta `stock_defectuoso` (cuarentena fuera del stock vendible, `RN19`), marca el pago como `REEMBOLSADO`, el pedido como `DEVUELTO`, emite automáticamente una **`NOTA_CREDITO`** (`NC-{PAIS}-2026-{NNNN}`) vinculada a la factura original, notifica al cliente y registra en `AUDITORIA`.
+   - Desde **Pedidos e Incidencias**, también puede cancelar pedidos en estado `CREADO` o `PAGADO` sin despacho asignado (`D08`).
+
+---
+
+## Fase 7: Gerencia, Parámetros Operativos y Seguridad Autónoma (`CU12`, `CU13`, `CU14`, `RN17`, `RN18`, `RN20`)
+
+1. **Analítica y Reportes (`GERENTE` — `CU12`, `RF20`, `RF24`):**
+   - Visualiza KPIs consolidados en `USD`, gráficos comparativos de desempeño por mercado y Top productos demandados.
+   - En **Reporte Multidimensional** filtra por **País**, **Tipo de Venta**, **Idioma**, **Moneda** y **Rango de fechas**, con exportación directa en **PDF** (`descargarReporteGerencialPdf`), **CSV** e impresión.
+2. **Parámetros sin Recompilar (`ADMINISTRADOR` — `CU13`, `RF22`, `RNF09`, `RN20`):**
+   - Administra **Países, IVA y Aduana** (incluyendo carga rápida de filas existentes, `categorias_restringidas` y estado `habilitado` `RN12`), **Monedas y Tasas**, **Aranceles HS** y **Operadores e Idiomas**.
+   - **Segregación `RN20`:** No tiene acceso a usuarios ni auditoría (`Verificación RN20` permite demostrar el bloqueo `HTTP 403` registrado en `AUDITORIA`).
+3. **Consola Autónoma de Seguridad (`OFICIAL_SEGURIDAD` — `CU14`, `RN17`, `RN18`, `RN20`):**
+   - Interfaz aislada con tema Pizarra Oscuro `#0F172A` y Ámbar `#D97706`:
+     - **Auditoría Inmutable:** Filtros por entidad, descarga en **PDF** (`descargarAuditoriaPdf`) y simulación de intento de borrado bloqueado (`RN17`).
+     - **Directorio RBAC y Hashes:** Muestra prefijo `$2a$12$...`, intentos fallidos, rotación de rol/clave, desactivación/reactivación lógica (`RN18`), descarga del directorio en **PDF** (`descargarDirectorioRbacPdf`) y simulación de borrado físico bloqueado (`RN18`).
+     - **Alta Cuenta Bcrypt-12:** Registro de nuevos funcionarios con mínimo privilegio RBAC.
+4. **Sistema Dual de Alertas (`alerts.ts`):**
+   - Notificaciones **Toast** (`3.5s`) con **botón de cierre `×`** en la esquina superior derecha para confirmaciones rápidas, y modales **SweetAlert2** para decisiones críticas, bloqueos aduaneros/seguridad y confirmaciones de pago o reembolso.
