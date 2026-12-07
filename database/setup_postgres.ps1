@@ -9,7 +9,8 @@ param(
     [string]$DbUser = "postgres",
     [string]$DbPassword = $env:PGPASSWORD,
     [string]$DbName = "db_ecommerce_internacional",
-    [string]$PsqlPath = "C:\Program Files\PostgreSQL\18\bin\psql.exe"
+    [string]$PsqlPath = "C:\Program Files\PostgreSQL\18\bin\psql.exe",
+    [switch]$SkipIfInitialized
 )
 
 $ErrorActionPreference = "Stop"
@@ -45,6 +46,13 @@ if ($exists -ne "1") {
     & $PsqlPath -v ON_ERROR_STOP=1 -h $HostName -p $Port -U $DbUser -d postgres -c "CREATE DATABASE $DbName WITH ENCODING 'UTF8' TEMPLATE template0;"
     if ($LASTEXITCODE -ne 0) { throw "Error al crear la base de datos '$DbName'." }
 } else {
+    if ($SkipIfInitialized) {
+        $tablaUsuario = (& $PsqlPath -h $HostName -p $Port -U $DbUser -d $DbName -tAc "SELECT to_regclass('public.usuario');" | Out-String).Trim()
+        if ($LASTEXITCODE -eq 0 -and $tablaUsuario -eq "usuario") {
+            Write-Host "==> La base de datos '$DbName' ya está inicializada; se preservan los datos existentes (use -ResetDb para reiniciar)." -ForegroundColor Green
+            exit 0
+        }
+    }
     Write-Host "==> La base de datos '$DbName' ya existe. Aplicando esquema actualizado..." -ForegroundColor Yellow
 }
 

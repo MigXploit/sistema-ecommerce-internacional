@@ -275,9 +275,12 @@ public class ControladorEnvio {
         """, idEnvio);
         if (envios.isEmpty()) return ResponseEntity.notFound().build();
 
+        if (req.nuevoEstado() == null || req.nuevoEstado().isBlank()) {
+            return ResponseEntity.badRequest().body(Map.of("mensaje", "Debe especificar el nuevo estado del envío."));
+        }
         Map<String, Object> env = envios.get(0);
         String estadoActual = (String) env.get("estado");
-        String destino = req.nuevoEstado().toUpperCase();
+        String destino = req.nuevoEstado().trim().toUpperCase();
 
         if (!CalculadorDominio.esTransicionEnvioValida(estadoActual, destino)) {
             return ResponseEntity.badRequest().body(Map.of(

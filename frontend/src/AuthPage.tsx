@@ -3,7 +3,10 @@ import {
   ArrowLeft,
   CheckCircle2,
   Coins,
+  Eye,
+  EyeOff,
   Globe,
+  Info,
   Lock,
   Scale,
   ShieldCheck,
@@ -52,6 +55,8 @@ export const AuthPage: React.FC<AuthPageProps> = ({
 
   const [identificador, setIdentificador] = useState('');
   const [clave, setClave] = useState('');
+  const [mostrarClaveLogin, setMostrarClaveLogin] = useState(false);
+  const [mostrarClaveReg, setMostrarClaveReg] = useState(false);
   const [cargando, setCargando] = useState(false);
 
   const [regForm, setRegForm] = useState({
@@ -239,16 +244,54 @@ export const AuthPage: React.FC<AuthPageProps> = ({
                   onChange={(e) => setIdentificador(e.target.value)}
                   placeholder={tipoCuenta === 'CLIENTE' ? 'carla.santos@email.br' : 'seguridad'}
                 />
+                {tipoCuenta === 'CLIENTE' && identificador.trim().length >= 3 && !identificador.includes('@') && (
+                  <div className="auth-switch-hint">
+                    <span className="icon-inline"><Info size={13} /> ¿Ingresas con usuario interno?</span>
+                    <button
+                      type="button"
+                      className="btn btn-sm btn-outline"
+                      onClick={() => {
+                        setTipoCuenta('INTERNO');
+                        setModo('LOGIN');
+                      }}
+                    >
+                      Cambiar a Personal Interno / Seguridad
+                    </button>
+                  </div>
+                )}
+                {tipoCuenta === 'INTERNO' && identificador.includes('@') && (
+                  <div className="auth-switch-hint">
+                    <span className="icon-inline"><Info size={13} /> ¿Ingresas con correo de comprador?</span>
+                    <button
+                      type="button"
+                      className="btn btn-sm btn-outline"
+                      onClick={() => setTipoCuenta('CLIENTE')}
+                    >
+                      Cambiar a Cliente Internacional
+                    </button>
+                  </div>
+                )}
               </div>
               <div>
                 <label>Contraseña (protección anti-fuerza bruta: 5 intentos — RNF01)</label>
-                <input
-                  type="password"
-                  required
-                  value={clave}
-                  onChange={(e) => setClave(e.target.value)}
-                  placeholder="••••••••••••"
-                />
+                <div className="password-field-wrap">
+                  <input
+                    type={mostrarClaveLogin ? 'text' : 'password'}
+                    required
+                    value={clave}
+                    onChange={(e) => setClave(e.target.value)}
+                    placeholder="••••••••••••"
+                  />
+                  <button
+                    type="button"
+                    className="password-toggle-btn"
+                    onClick={() => setMostrarClaveLogin((v) => !v)}
+                    aria-label={mostrarClaveLogin ? 'Ocultar contraseña' : 'Ver contraseña'}
+                    title={mostrarClaveLogin ? 'Ocultar contraseña' : 'Ver contraseña'}
+                  >
+                    {mostrarClaveLogin ? <EyeOff size={15} /> : <Eye size={15} />}
+                  </button>
+                </div>
               </div>
               <button
                 type="submit"
@@ -278,7 +321,23 @@ export const AuthPage: React.FC<AuthPageProps> = ({
                 </div>
                 <div>
                   <label>Contraseña (bcrypt costo 12)</label>
-                  <input type="password" required minLength={6} value={regForm.clave} onChange={(e) => setRegForm({ ...regForm, clave: e.target.value })} />
+                  <div className="password-field-wrap">
+                    <input
+                      type={mostrarClaveReg ? 'text' : 'password'}
+                      required
+                      minLength={6}
+                      value={regForm.clave}
+                      onChange={(e) => setRegForm({ ...regForm, clave: e.target.value })}
+                    />
+                    <button
+                      type="button"
+                      className="password-toggle-btn"
+                      onClick={() => setMostrarClaveReg((v) => !v)}
+                      aria-label={mostrarClaveReg ? 'Ocultar contraseña' : 'Ver contraseña'}
+                    >
+                      {mostrarClaveReg ? <EyeOff size={15} /> : <Eye size={15} />}
+                    </button>
+                  </div>
                 </div>
               </div>
               <div className="form-grid">

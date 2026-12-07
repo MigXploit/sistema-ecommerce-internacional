@@ -152,7 +152,9 @@ public class ServicioFacturacion {
         """);
     }
 
-    @DeleteMapping("/api/facturacion/gestion/{idFactura}")
+    @RequestMapping(value = "/api/facturacion/gestion/{idFactura}", method = {
+            RequestMethod.DELETE, RequestMethod.PUT, RequestMethod.PATCH
+    })
     public ResponseEntity<?> intentarBorrarFactura(@PathVariable int idFactura, HttpServletRequest httpReq) {
         var sesion = (ServicioJwtRs256.SesionToken) httpReq.getAttribute(FiltroSeguridadRbac.ATTR_SESION);
         auditoria.registrar(sesion.idSujeto(), sesion.identificador(), "INTENTO_ALTERACION_FACTURA",

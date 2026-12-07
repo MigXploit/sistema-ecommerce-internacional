@@ -656,7 +656,7 @@ export const TiendaPortal: React.FC<Props> = ({
         <div className="card">
           <h2 className="view-title" style={{ marginBottom: '8px' }}>{t.misPedidos}</h2>
           <p style={{ color: 'var(--color-text-muted)' }}>
-            Seleccione un cliente internacional en la barra superior (por ejemplo, <b>Carla Santos</b> de Brasil o <b>Sofía García</b> de España) o inicie sesión para consultar sus pedidos, seguimiento aduanero, facturas inmutables y canal de devoluciones.
+            Inicie sesión como cliente internacional (o use «Acceso Rápido de Demostración» en la pantalla de acceso) para consultar sus pedidos, seguimiento aduanero, facturas inmutables y canal de devoluciones.
           </p>
           <button className="btn btn-primary" onClick={pedirLogin}>{t.iniciarSesion}</button>
         </div>

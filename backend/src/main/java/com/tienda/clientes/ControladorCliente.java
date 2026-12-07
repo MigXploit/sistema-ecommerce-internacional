@@ -54,8 +54,10 @@ public class ControladorCliente {
     @Transactional
     public ResponseEntity<?> registrarCliente(@RequestBody RegistroClienteRequest req) {
         if (req.correo() == null || !req.correo().contains("@") || req.nombres() == null || req.nombres().isBlank()
-                || req.datosFiscales() == null || req.datosFiscales().isBlank()) {
-            return ResponseEntity.badRequest().body(Map.of("mensaje", "Datos personales, correo válido e identificación fiscal son obligatorios."));
+                || req.datosFiscales() == null || req.datosFiscales().isBlank()
+                || req.ciudad() == null || req.ciudad().isBlank()
+                || req.lineaDireccion() == null || req.lineaDireccion().isBlank()) {
+            return ResponseEntity.badRequest().body(Map.of("mensaje", "Datos personales, correo válido, ID fiscal, ciudad y dirección son obligatorios."));
         }
 
         // RN04 / CU02 4a: Verificar unicidad de correo electrónico
@@ -193,6 +195,9 @@ public class ControladorCliente {
     @PostMapping("/api/clientes/direcciones")
     public ResponseEntity<?> agregarDireccion(@RequestBody NuevaDireccionReq req, HttpServletRequest httpReq) {
         var sesion = (ServicioJwtRs256.SesionToken) httpReq.getAttribute(FiltroSeguridadRbac.ATTR_SESION);
+        if (req.ciudad() == null || req.ciudad().isBlank() || req.lineaDireccion() == null || req.lineaDireccion().isBlank()) {
+            return ResponseEntity.badRequest().body(Map.of("mensaje", "La ciudad y la línea de dirección son obligatorias."));
+        }
         String error = validarPaisYCodigoPostal(req.pais(), req.codigoPostal());
         if (error != null) {
             return ResponseEntity.badRequest().body(Map.of("mensaje", error));
@@ -211,6 +216,9 @@ public class ControladorCliente {
                                                  @RequestBody NuevaDireccionReq req,
                                                  HttpServletRequest httpReq) {
         var sesion = (ServicioJwtRs256.SesionToken) httpReq.getAttribute(FiltroSeguridadRbac.ATTR_SESION);
+        if (req.ciudad() == null || req.ciudad().isBlank() || req.lineaDireccion() == null || req.lineaDireccion().isBlank()) {
+            return ResponseEntity.badRequest().body(Map.of("mensaje", "La ciudad y la línea de dirección son obligatorias."));
+        }
         String error = validarPaisYCodigoPostal(req.pais(), req.codigoPostal());
         if (error != null) {
             return ResponseEntity.badRequest().body(Map.of("mensaje", error));
@@ -261,7 +269,7 @@ public class ControladorCliente {
             return "RN06 / RN12: El país '" + p.get("nombre") + "' no está habilitado para comercio ni despacho internacional.";
         }
         String patron = (String) p.get("patron_codigo_postal");
-        if (codigoPostal == null || !Pattern.matches(patron, codigoPostal.trim())) {
+        if (patron != null && !patron.isBlank() && (codigoPostal == null || !Pattern.matches(patron, codigoPostal.trim()))) {
             return "CU02 4b: Código postal '" + codigoPostal + "' inválido para " + p.get("nombre") + ".";
         }
         return null;

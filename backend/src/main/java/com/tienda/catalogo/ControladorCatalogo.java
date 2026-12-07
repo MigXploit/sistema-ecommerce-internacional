@@ -129,6 +129,10 @@ public class ControladorCatalogo {
             @RequestParam(defaultValue = "ES") String idioma,
             @RequestParam(defaultValue = "USD") String moneda
     ) {
+        Integer existe = jdbc.queryForObject("SELECT COUNT(*) FROM producto WHERE id_producto = ?", Integer.class, idProducto);
+        if (existe == null || existe == 0) {
+            return Map.of("registrado", false);
+        }
         jdbc.update("""
             INSERT INTO registro_demanda (id_producto, tipo_solicitud, termino_referencia, pais, idioma, moneda)
             VALUES (?, ?, (SELECT codigo FROM producto WHERE id_producto = ?), ?, ?, ?)
@@ -214,13 +218,40 @@ public class ControladorCatalogo {
                                                 @RequestBody GuardarProductoRequest req,
                                                 HttpServletRequest httpReq) {
         var sesion = (ServicioJwtRs256.SesionToken) httpReq.getAttribute(FiltroSeguridadRbac.ATTR_SESION);
+        Integer existe = jdbc.queryForObject("SELECT COUNT(*) FROM producto WHERE id_producto = ?", Integer.class, idProducto);
+        if (existe == null || existe == 0) {
+            return ResponseEntity.notFound().build();
+        }
+        if (req.categoria() == null || req.categoria().isBlank()
+                || req.dimensiones() == null || req.dimensiones().isBlank()
+                || req.codigoArancelario() == null || req.codigoArancelario().isBlank()
+                || req.pesoKg() == null || req.pesoKg().compareTo(BigDecimal.ZERO) <= 0
+                || req.precioBaseUsd() == null || req.precioBaseUsd().compareTo(BigDecimal.ZERO) <= 0
+                || req.stock() < 0) {
+            return ResponseEntity.badRequest().body(Map.of(
+                    "mensaje", "CA-FUNC-01: Categoría, peso > 0, dimensiones, partida HS, precio USD > 0 y stock >= 0 son obligatorios."));
+        }
+
+        boolean estadoSolicitado = req.estado() == null || req.estado();
+        if (estadoSolicitado) {
+            boolean tieneTradEsReq = req.traducciones() != null && req.traducciones().stream()
+                    .anyMatch(t -> "ES".equalsIgnoreCase(t.idioma()) && t.nombre() != null && !t.nombre().isBlank());
+            Integer tradEsBd = jdbc.queryForObject(
+                    "SELECT COUNT(*) FROM traduccion_producto WHERE id_producto = ? AND idioma = 'ES' AND TRIM(nombre) <> ''",
+                    Integer.class, idProducto);
+            if (!tieneTradEsReq && (tradEsBd == null || tradEsBd == 0)) {
+                return ResponseEntity.badRequest().body(Map.of(
+                        "mensaje", "RN01: Un producto activo requiere traducción en el idioma base (ES)."));
+            }
+        }
+
         jdbc.update("""
             UPDATE producto
             SET categoria = ?, peso_kg = ?, dimensiones = ?, codigo_arancelario = ?,
                 precio_base_usd = ?, stock = ?, imagen_url = ?, estado = ?
             WHERE id_producto = ?
-        """, req.categoria(), req.pesoKg(), req.dimensiones(), req.codigoArancelario(),
-                req.precioBaseUsd(), req.stock(), req.imagenUrl(), req.estado() != null ? req.estado() : true, idProducto);
+        """, req.categoria().trim(), req.pesoKg(), req.dimensiones().trim(), req.codigoArancelario().trim(),
+                req.precioBaseUsd(), req.stock(), req.imagenUrl(), estadoSolicitado, idProducto);
 
         guardarTraduccionesYPrecios(idProducto, req.precioBaseUsd(), req.traducciones());
 

@@ -11,6 +11,8 @@ import { PanelOperativo } from './PanelOperativo';
 import { PanelSeguridad } from './PanelSeguridad';
 import { modalErrorValidacionOAduana, toastExito, toastInfo } from './utils/alerts';
 
+const SESION_STORAGE_KEY = 'agt_sesion_v1';
+
 type VistaActiva = 'TIENDA' | 'MIS_PEDIDOS' | 'RASTREO' | 'AUTH' | 'OPERATIVO' | 'SEGURIDAD';
 
 export default function App() {
@@ -78,6 +80,35 @@ export default function App() {
 
   useEffect(() => {
     cargarParametros();
+    try {
+      const raw = sessionStorage.getItem(SESION_STORAGE_KEY);
+      if (!raw) return;
+      const parsed = JSON.parse(raw);
+      if (!parsed?.token) return;
+      apiFetch<{ autenticado: boolean; usuario: UsuarioSesion }>('/api/auth/me', {}, parsed.token)
+        .then((resp) => {
+          if (resp?.autenticado && resp.usuario) {
+            setToken(parsed.token);
+            setUsuario(resp.usuario);
+            if (resp.usuario.tipoCuenta === 'CLIENTE') {
+              if (resp.usuario.idioma) setIdiomaState(resp.usuario.idioma as IdiomaCode);
+              if (resp.usuario.monedaPreferida) setMonedaState(resp.usuario.monedaPreferida as MonedaCode);
+              setPestana('TIENDA');
+            } else if (resp.usuario.rol === 'OFICIAL_SEGURIDAD') {
+              setPestana('SEGURIDAD');
+            } else {
+              setPestana('OPERATIVO');
+            }
+          } else {
+            sessionStorage.removeItem(SESION_STORAGE_KEY);
+          }
+        })
+        .catch(() => {
+          sessionStorage.removeItem(SESION_STORAGE_KEY);
+        });
+    } catch {
+      sessionStorage.removeItem(SESION_STORAGE_KEY);
+    }
   }, []);
 
   // Control de acceso estricto en navegación (RBAC + CU08 Rastrear Envío)
@@ -120,6 +151,9 @@ export default function App() {
       });
       setToken(resp.token);
       setUsuario(resp.usuario);
+      try {
+        sessionStorage.setItem(SESION_STORAGE_KEY, JSON.stringify({ token: resp.token, usuario: resp.usuario }));
+      } catch {}
       setAlerta(null);
 
       if (resp.usuario.tipoCuenta === 'CLIENTE') {
@@ -166,6 +200,9 @@ export default function App() {
       });
       setToken(resp.token);
       setUsuario(resp.usuario);
+      try {
+        sessionStorage.setItem(SESION_STORAGE_KEY, JSON.stringify({ token: resp.token, usuario: resp.usuario }));
+      } catch {}
       setIdiomaState(resp.usuario.idioma || 'ES');
       setMonedaState(resp.usuario.monedaPreferida || 'USD');
       if (destinoPostLogin === 'RASTREO') {
@@ -194,6 +231,9 @@ export default function App() {
     }
     setToken(null);
     setUsuario(null);
+    try {
+      sessionStorage.removeItem(SESION_STORAGE_KEY);
+    } catch {}
     setDestinoPostLogin(null);
     setGuiaRastreo('');
     setCarritoAbierto(false);

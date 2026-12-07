@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ChevronLeft, ChevronRight, Search } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Search, X } from 'lucide-react';
 
 export interface ColumnaTabla<T = any> {
   key: string;
@@ -82,6 +82,16 @@ export function OperationalTable<T = any>({
                 aria-label="Filtrar registros en tabla"
                 onChange={(e) => setFiltroTexto(e.target.value)}
               />
+              {filtroTexto.length > 0 && (
+                <button
+                  type="button"
+                  className="op-table-search-clear"
+                  onClick={() => setFiltroTexto('')}
+                  aria-label="Limpiar filtro"
+                >
+                  <X size={13} />
+                </button>
+              )}
             </div>
           )}
           {accionesCabecera}

@@ -17,10 +17,12 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
   onAgregarCantidad
 }) => {
   const [cantidad, setCantidad] = useState(1);
+  const [imgError, setImgError] = useState(false);
   const t = TEXTOS[idioma];
 
   useEffect(() => {
     setCantidad(1);
+    setImgError(false);
   }, [producto?.id_producto]);
 
   useEffect(() => {
@@ -46,7 +48,18 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
       <div className="modal-box" style={{ maxWidth: '780px', padding: 0, overflow: 'hidden' }} role="dialog" aria-label={producto.nombre_localizado}>
         <div className="quickview-grid">
           <div className="quickview-media">
-            <img src={producto.imagen_url} alt={producto.nombre_localizado} />
+            {imgError || !producto.imagen_url ? (
+              <div className="product-img-fallback" style={{ height: '100%' }}>
+                <Package size={44} color="#0F4C81" />
+                <span className="mono">{producto.categoria} • {producto.codigo}</span>
+              </div>
+            ) : (
+              <img
+                src={producto.imagen_url}
+                alt={producto.nombre_localizado}
+                onError={() => setImgError(true)}
+              />
+            )}
             <span className="quickview-cat-badge">
               <StatusBadge estado="ACTIVO" texto={producto.categoria} />
             </span>

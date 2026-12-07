@@ -1058,6 +1058,11 @@ export const PanelOperativo: React.FC<Props> = ({
                 <div className="kpi-val" style={{ color: 'var(--color-brand)' }}>
                   ${Number(estadisticas.ingresosConsolidadosUsd).toFixed(2)} USD
                 </div>
+                {Number(estadisticas.ingresosReembolsadosUsd || 0) > 0 && (
+                  <div className="mono" style={{ fontSize: '11px', color: 'var(--color-text-muted)', marginTop: '4px' }}>
+                    Neto: ${Number(estadisticas.ingresosNetosUsd ?? 0).toFixed(2)} USD • Reemb.: ${Number(estadisticas.ingresosReembolsadosUsd).toFixed(2)} USD
+                  </div>
+                )}
               </div>
               <div className="kpi-box">
                 <small style={{ color: 'var(--color-text-muted)', fontWeight: 600 }}>Pedidos Internacionales Operados</small>

@@ -320,5 +320,51 @@ class PrototipoAceptacionTest {
                                 "activo", true
                         ))))
                 .andExpect(status().isOk());
+
+        // 7. Regresiones críticas de seguridad, RN16, RN17, /api/auth/me y validación de carrito
+        // 7.1 GET /api/auth/me sin token -> 401; con token válido -> 200
+        mvc.perform(get("/api/auth/me"))
+                .andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/auth/me")
+                        .header("Authorization", "Bearer " + tokenCarla))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.autenticado").value(true))
+                .andExpect(jsonPath("$.usuario.rol").value("CLIENTE"));
+
+        // 7.2 Auditoría inmutable RN17 en modo demo H2: DELETE devuelve 403 y NO elimina el registro #1
+        String tokenSeg = login("seguridad", "Seguridad2026!", "INTERNO");
+        mvc.perform(delete("/api/seguridad/auditoria/1")
+                        .header("Authorization", "Bearer " + tokenSeg))
+                .andExpect(status().isForbidden());
+        String auditDespues = mvc.perform(get("/api/seguridad/auditoria?limite=200")
+                        .header("Authorization", "Bearer " + tokenSeg))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        assertThat(auditDespues).contains("\"id_auditoria\":1");
+
+        // 7.3 Oficial de Seguridad no puede desactivar su propia cuenta activa
+        mvc.perform(patch("/api/seguridad/usuarios/1")
+                        .header("Authorization", "Bearer " + tokenSeg)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(mapper.writeValueAsString(Map.of("activo", false))))
+                .andExpect(status().isBadRequest());
+
+        // 7.4 Facturación RN16 bloquea también PUT con 409 Conflict
+        String tokenFac = login("facturacion", "Factura2026!", "INTERNO");
+        mvc.perform(put("/api/facturacion/gestion/1")
+                        .header("Authorization", "Bearer " + tokenFac))
+                .andExpect(status().isConflict());
+
+        // 7.5 Cotización con cantidad 0 devuelve 400 Bad Request
+        mvc.perform(post("/api/pedidos/cotizar")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(mapper.writeValueAsString(Map.of(
+                                "codigoPaisDestino", "BR",
+                                "moneda", "BRL",
+                                "idiomaOperacion", "PT",
+                                "codigoOperador", "COURIER_GLOBAL",
+                                "items", List.of(Map.of("idProducto", 1, "cantidad", 0))
+                        ))))
+                .andExpect(status().isBadRequest());
     }
 }

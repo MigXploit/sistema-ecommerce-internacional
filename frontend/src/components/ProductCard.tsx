@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Eye, ShoppingCart } from 'lucide-react';
+import { Eye, Package, ShoppingCart } from 'lucide-react';
 import { IdiomaCode, TEXTOS } from '../i18n';
 import { StatusBadge } from './StatusBadge';
 
@@ -12,6 +12,7 @@ interface ProductCardProps {
 
 export const ProductCard: React.FC<ProductCardProps> = ({ producto, idioma, onAgregar, onVerDetalle }) => {
   const [imgCargada, setImgCargada] = useState(false);
+  const [imgError, setImgError] = useState(false);
   const t = TEXTOS[idioma];
 
   return (
@@ -22,14 +23,24 @@ export const ProductCard: React.FC<ProductCardProps> = ({ producto, idioma, onAg
         onClick={() => onVerDetalle?.(producto)}
       >
         {!imgCargada && <div className="product-skeleton" />}
-        <img
-          className="product-img"
-          src={producto.imagen_url}
-          alt={producto.nombre_localizado}
-          style={{ opacity: imgCargada ? 1 : 0 }}
-          onLoad={() => setImgCargada(true)}
-          onError={() => setImgCargada(true)}
-        />
+        {imgError || !producto.imagen_url ? (
+          <div className="product-img-fallback">
+            <Package size={36} color="#0F4C81" />
+            <span className="mono">{producto.categoria} • {producto.codigo}</span>
+          </div>
+        ) : (
+          <img
+            className="product-img"
+            src={producto.imagen_url}
+            alt={producto.nombre_localizado}
+            style={{ opacity: imgCargada ? 1 : 0 }}
+            onLoad={() => setImgCargada(true)}
+            onError={() => {
+              setImgError(true);
+              setImgCargada(true);
+            }}
+          />
+        )}
         {onVerDetalle && (
           <button
             type="button"

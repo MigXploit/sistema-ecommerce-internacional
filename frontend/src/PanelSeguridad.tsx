@@ -8,6 +8,7 @@ import {
   RefreshCw,
   ScrollText,
   ShieldCheck,
+  Unlock,
   Users,
   X
 } from 'lucide-react';
@@ -109,6 +110,25 @@ export const PanelSeguridad: React.FC<Props> = ({ token, usuario, notificar }) =
         mensaje: err.message,
         codigoRef: editUsrModal.login
       });
+    }
+  };
+
+  const estaBloqueado = (u: any): boolean => {
+    if (!u?.bloqueado_hasta) return false;
+    const ms = new Date(u.bloqueado_hasta).getTime();
+    return !Number.isNaN(ms) && ms > Date.now();
+  };
+
+  const desbloquearUsuario = async (u: any) => {
+    try {
+      const resp = await apiFetch(`/api/seguridad/usuarios/${u.id_usuario}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ desbloquear: true })
+      }, token);
+      toastExito(resp.mensaje, `@${u.login} desbloqueado (intentos 0/5)`);
+      cargarSeguridad();
+    } catch (err: any) {
+      notificar('err', err.message);
     }
   };
 
@@ -325,12 +345,18 @@ export const PanelSeguridad: React.FC<Props> = ({ token, usuario, notificar }) =
                 {
                   key: 'activo',
                   titulo: 'Estado Cuenta',
-                  render: (u) => (
-                    <StatusBadge
-                      estado={u.activo ? 'ACTIVO' : 'DESACTIVADO'}
-                      texto={u.activo ? 'ACTIVO' : 'DESACTIVADO (RN18)'}
-                    />
-                  )
+                  render: (u) => {
+                    const bloq = estaBloqueado(u);
+                    if (u.activo && bloq) {
+                      return <StatusBadge estado="RECHAZADO" texto="BLOQUEADO (RNF01)" />;
+                    }
+                    return (
+                      <StatusBadge
+                        estado={u.activo ? 'ACTIVO' : 'DESACTIVADO'}
+                        texto={u.activo ? 'ACTIVO' : 'DESACTIVADO (RN18)'}
+                      />
+                    );
+                  }
                 },
                 {
                   key: 'control',
@@ -343,6 +369,14 @@ export const PanelSeguridad: React.FC<Props> = ({ token, usuario, notificar }) =
                       >
                         <Pencil size={14} /> Rol / Clave
                       </button>
+                      {(estaBloqueado(u) || Number(u.intentos_fallidos) > 0) && (
+                        <button
+                          className="btn btn-sm btn-amber"
+                          onClick={() => desbloquearUsuario(u)}
+                        >
+                          <Unlock size={14} /> Desbloquear
+                        </button>
+                      )}
                       <button
                         className={`btn btn-sm ${u.activo ? 'btn-outline' : 'btn-accent'}`}
                         onClick={() => cambiarEstado(u, !u.activo)}

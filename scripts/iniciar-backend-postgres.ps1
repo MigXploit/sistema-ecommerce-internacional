@@ -4,7 +4,8 @@
 param(
     [string]$DbPassword = $env:DB_PASSWORD,
     [string]$DbUser = "postgres",
-    [int]$DbPort = 5432
+    [int]$DbPort = 5432,
+    [switch]$ResetDb
 )
 
 $ErrorActionPreference = "Stop"
@@ -17,7 +18,11 @@ if ([string]::IsNullOrWhiteSpace($DbPassword)) {
     $DbPassword = if ([string]::IsNullOrWhiteSpace($ingresada)) { "postgres" } else { $ingresada }
 }
 
-& (Join-Path $rootDir "database\setup_postgres.ps1") -DbUser $DbUser -DbPassword $DbPassword -Port $DbPort
+if ($ResetDb) {
+    & (Join-Path $rootDir "database\setup_postgres.ps1") -DbUser $DbUser -DbPassword $DbPassword -Port $DbPort
+} else {
+    & (Join-Path $rootDir "database\setup_postgres.ps1") -DbUser $DbUser -DbPassword $DbPassword -Port $DbPort -SkipIfInitialized
+}
 
 $env:DB_USER = $DbUser
 $env:DB_PASSWORD = $DbPassword
@@ -32,4 +37,4 @@ if (-not (Test-Path $jarPath)) {
 
 Write-Host "`n==> Iniciando ecommerce-internacional.jar en http://localhost:8080 (PostgreSQL 18)..." -ForegroundColor Green
 Set-Location (Join-Path $rootDir "backend")
-& java -jar target\ecommerce-internacional.jar
+& java --enable-native-access=ALL-UNNAMED -jar target\ecommerce-internacional.jar

@@ -17,8 +17,31 @@ console.log(' SISTEMA DE COMERCIO ELECTRÓNICO INTERNACIONAL (INF-241 - GRUPO 12
 console.log(` Modo de Base de Datos: ${modo === 'postgres' ? 'PostgreSQL 18 (db_ecommerce_internacional)' : 'Prototipo Autónomo en Memoria (14 Tablas 3FN + Semilla D13)'}`);
 console.log('============================================================================');
 
-if (!fs.existsSync(jarPath)) {
-  console.log('==> Empaquetando backend Spring Boot (ecommerce-internacional.jar)...');
+function obtenerUltimaModificacionMs(ruta) {
+  if (!fs.existsSync(ruta)) return 0;
+  const stat = fs.statSync(ruta);
+  if (!stat.isDirectory()) return stat.mtimeMs;
+  let maxMs = stat.mtimeMs;
+  for (const entry of fs.readdirSync(ruta, { withFileTypes: true })) {
+    const child = path.join(ruta, entry.name);
+    const childMs = entry.isDirectory() ? obtenerUltimaModificacionMs(child) : fs.statSync(child).mtimeMs;
+    if (childMs > maxMs) maxMs = childMs;
+  }
+  return maxMs;
+}
+
+const jarMtime = fs.existsSync(jarPath) ? fs.statSync(jarPath).mtimeMs : 0;
+const srcMtime = Math.max(
+  obtenerUltimaModificacionMs(path.join(backendDir, 'src', 'main')),
+  obtenerUltimaModificacionMs(path.join(backendDir, 'pom.xml'))
+);
+
+if (!fs.existsSync(jarPath) || srcMtime > jarMtime) {
+  console.log(
+    fs.existsSync(jarPath)
+      ? '==> Cambios detectados en backend; reempaquetando ecommerce-internacional.jar...'
+      : '==> Empaquetando backend Spring Boot (ecommerce-internacional.jar)...'
+  );
   const mvnw = path.join(backendDir, isWin ? 'mvnw.cmd' : 'mvnw');
   const cmd = fs.existsSync(mvnw) ? mvnw : 'mvn';
   const res = spawnSync(cmd, ['-DskipTests', 'package'], {
@@ -43,7 +66,12 @@ if (!fs.existsSync(path.join(frontendDir, 'node_modules'))) {
   }
 }
 
-const backendArgs = ['-jar', jarPath];
+if (modo === 'postgres' && !process.env.DB_PASSWORD) {
+  console.log('[Aviso] Variable DB_PASSWORD no definida en esta terminal; se intentará conectar con la clave por defecto "postgres".');
+  console.log('        Si tu PostgreSQL 18 usa otra contraseña, ejecuta antes: $env:DB_PASSWORD = "tu_clave"');
+}
+
+const backendArgs = ['--enable-native-access=ALL-UNNAMED', '-jar', jarPath];
 if (modo === 'demo') {
   backendArgs.push('--spring.profiles.active=demo');
 }

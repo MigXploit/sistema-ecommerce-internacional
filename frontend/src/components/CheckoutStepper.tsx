@@ -113,10 +113,10 @@ export const CheckoutStepper: React.FC<CheckoutStepperProps> = ({
       <aside className="drawer-panel" role="dialog" aria-label={t.carritoTitulo}>
         <div className="drawer-header">
           <div>
-            <h3 className="section-subtitle icon-inline" style={{ margin: 0, fontSize: '18px' }}>
+            <h3 className="section-subtitle icon-inline" style={{ margin: 0, fontSize: '18px', display: 'flex' }}>
               <ShoppingCart size={19} /> {t.carritoTitulo}
             </h3>
-            <span className="mono" style={{ fontSize: '12px', color: 'var(--color-text-muted)' }}>
+            <span className="mono" style={{ display: 'block', marginTop: '3px', fontSize: '12px', color: 'var(--color-text-muted)' }}>
               {unidadesTotales} uds • Moneda activa: {moneda}
             </span>
           </div>

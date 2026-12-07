@@ -36,6 +36,16 @@ public class ControladorReportes {
         Integer totalDevueltosDefecto = jdbc.queryForObject(
                 "SELECT COUNT(*) FROM reembolso WHERE causal_devolucion = 'PRODUCTO_DEFECTUOSO' AND estado = 'APROBADO'",
                 Integer.class);
+        BigDecimal reembolsosAprobadosUsd = jdbc.queryForObject("""
+                SELECT COALESCE(SUM(ROUND(r.monto / p.tasa_aplicada, 2)), 0)
+                FROM reembolso r
+                JOIN pago pg ON pg.id_pago = r.id_pago
+                JOIN pedido p ON p.id_pedido = pg.id_pedido
+                WHERE r.estado = 'APROBADO'
+                """, BigDecimal.class);
+        BigDecimal ingresosBrutos = ingresosBrutosUsd != null ? ingresosBrutosUsd : BigDecimal.ZERO;
+        BigDecimal reembUsd = reembolsosAprobadosUsd != null ? reembolsosAprobadosUsd : BigDecimal.ZERO;
+        BigDecimal ingresosNetosUsd = ingresosBrutos.subtract(reembUsd);
 
         BigDecimal tasaDevolucionDefectos = (totalPedidosPagados != null && totalPedidosPagados > 0)
                 ? BigDecimal.valueOf(totalDevueltosDefecto * 100.0 / totalPedidosPagados).setScale(2, RoundingMode.HALF_UP)
@@ -44,7 +54,13 @@ public class ControladorReportes {
         var rankingProductosMasDemandados = jdbc.queryForList("""
             SELECT pr.id_producto, pr.codigo, pr.categoria, pr.stock, pr.stock_defectuoso,
                    COALESCE(tp.nombre, pr.codigo) AS nombre,
-                   COALESCE((SELECT SUM(dp.cantidad) FROM detalle_pedido dp WHERE dp.id_producto = pr.id_producto), 0) AS unidades_vendidas,
+                   COALESCE((
+                       SELECT SUM(dp.cantidad)
+                       FROM detalle_pedido dp
+                       JOIN pedido p ON p.id_pedido = dp.id_pedido
+                       WHERE dp.id_producto = pr.id_producto
+                         AND p.estado IN ('PAGADO', 'PREPARADO', 'ENVIADO', 'ENTREGADO', 'DEVUELTO')
+                   ), 0) AS unidades_vendidas,
                    COALESCE((SELECT COUNT(*) FROM registro_demanda rd WHERE rd.id_producto = pr.id_producto), 0) AS solicitudes_clientes
             FROM producto pr
             LEFT JOIN traduccion_producto tp ON tp.id_producto = pr.id_producto AND tp.idioma = 'ES'
@@ -72,7 +88,9 @@ public class ControladorReportes {
         """);
 
         Map<String, Object> kpis = new LinkedHashMap<>();
-        kpis.put("ingresosConsolidadosUsd", ingresosBrutosUsd);
+        kpis.put("ingresosConsolidadosUsd", ingresosBrutos);
+        kpis.put("ingresosReembolsadosUsd", reembUsd);
+        kpis.put("ingresosNetosUsd", ingresosNetosUsd);
         kpis.put("totalPedidosOperados", totalPedidosPagados);
         kpis.put("devolucionesPorDefecto", totalDevueltosDefecto);
         kpis.put("tasaDevolucionDefectosPct", tasaDevolucionDefectos);
@@ -138,7 +156,7 @@ public class ControladorReportes {
 
         List<Map<String, Object>> filas = jdbc.queryForList(sql.toString(), params.toArray());
         BigDecimal sumaUsd = filas.stream()
-                .map(r -> (BigDecimal) r.get("equivalente_usd"))
+                .map(r -> aBigDecimalSeguro(r.get("equivalente_usd")))
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
         Map<String, Object> filtros = new LinkedHashMap<>();
@@ -155,5 +173,11 @@ public class ControladorReportes {
                 "totalConsolidadoUsd", sumaUsd,
                 "registros", filas
         );
+    }
+
+    private BigDecimal aBigDecimalSeguro(Object val) {
+        if (val instanceof BigDecimal bd) return bd;
+        if (val instanceof Number n) return new BigDecimal(n.toString());
+        return BigDecimal.ZERO;
     }
 }

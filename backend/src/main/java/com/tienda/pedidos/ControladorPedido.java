@@ -376,10 +376,17 @@ public class ControladorPedido {
             ));
         }
 
+        if (lineas.isEmpty()) {
+            throw new IllegalArgumentException("El carrito debe contener al menos un producto con cantidad mayor a cero.");
+        }
+
         // Clasificación automática/explícita de TipoVenta (CU04 paso 3)
         String tipoVenta = req.tipoVenta() != null && !req.tipoVenta().isBlank()
-                ? req.tipoVenta().toUpperCase()
+                ? req.tipoVenta().trim().toUpperCase()
                 : (unidadesTotales >= 10 ? "MAYORISTA" : "MINORISTA");
+        if (!Set.of("MINORISTA", "MAYORISTA", "PROMOCIONAL").contains(tipoVenta)) {
+            throw new IllegalArgumentException("Tipo de venta inválido: '" + tipoVenta + "'. Valores permitidos: MINORISTA, MAYORISTA o PROMOCIONAL.");
+        }
 
         BigDecimal pesoTasable = CalculadorDominio.calcularPesoTasable(pesoFisicoTotal, pesoVolumetricoTotal);
         var cotizacionEnvio = adaptadores.cotizarEnvioInternacional(pais, pesoTasable, req.codigoOperador());

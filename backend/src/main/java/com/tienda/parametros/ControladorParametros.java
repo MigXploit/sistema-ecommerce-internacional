@@ -1,5 +1,6 @@
 package com.tienda.parametros;
 
+import com.tienda.dominio.CalculadorDominio;
 import com.tienda.seguridad.FiltroSeguridadRbac;
 import com.tienda.seguridad.ServicioAuditoria;
 import com.tienda.seguridad.ServicioJwtRs256;
@@ -89,6 +90,10 @@ public class ControladorParametros {
     @Transactional
     public ResponseEntity<?> guardarArancel(@RequestBody GuardarArancelReq req, HttpServletRequest httpReq) {
         var sesion = (ServicioJwtRs256.SesionToken) httpReq.getAttribute(FiltroSeguridadRbac.ATTR_SESION);
+        if (req.codigoPais() == null || req.codigoPais().isBlank()
+                || req.codigoArancelario() == null || req.codigoArancelario().isBlank()) {
+            return ResponseEntity.badRequest().body(Map.of("mensaje", "El país y código arancelario HS son obligatorios."));
+        }
         if (req.tasaArancel() == null || req.tasaArancel().compareTo(BigDecimal.ZERO) < 0 || req.tasaArancel().compareTo(BigDecimal.ONE) > 0) {
             return ResponseEntity.badRequest().body(Map.of("mensaje", "La tasa arancelaria debe estar entre 0.00 y 1.00."));
         }
@@ -122,6 +127,10 @@ public class ControladorParametros {
     @Transactional
     public ResponseEntity<?> guardarOperadorLogistico(@RequestBody GuardarOperadorReq req, HttpServletRequest httpReq) {
         var sesion = (ServicioJwtRs256.SesionToken) httpReq.getAttribute(FiltroSeguridadRbac.ATTR_SESION);
+        if (req.codigoOperador() == null || req.codigoOperador().isBlank()
+                || req.nombre() == null || req.nombre().isBlank()) {
+            return ResponseEntity.badRequest().body(Map.of("mensaje", "El código y nombre del operador logístico son obligatorios."));
+        }
         if (req.tarifaBaseUsd() == null || req.tarifaBaseUsd().compareTo(BigDecimal.ZERO) <= 0 || req.diasEstimados() <= 0) {
             return ResponseEntity.badRequest().body(Map.of("mensaje", "La tarifa base y los días estimados deben ser mayores a cero."));
         }
@@ -153,6 +162,10 @@ public class ControladorParametros {
     @Transactional
     public ResponseEntity<?> guardarIdioma(@RequestBody GuardarIdiomaReq req, HttpServletRequest httpReq) {
         var sesion = (ServicioJwtRs256.SesionToken) httpReq.getAttribute(FiltroSeguridadRbac.ATTR_SESION);
+        if (req.codigoIdioma() == null || req.codigoIdioma().isBlank()
+                || req.nombre() == null || req.nombre().isBlank()) {
+            return ResponseEntity.badRequest().body(Map.of("mensaje", "El código ISO y el nombre del idioma son obligatorios."));
+        }
         String cod = req.codigoIdioma().trim().toUpperCase();
         Integer existe = jdbc.queryForObject("SELECT COUNT(*) FROM param_idioma WHERE codigo_idioma = ?", Integer.class, cod);
         if (existe != null && existe > 0) {
@@ -182,8 +195,27 @@ public class ControladorParametros {
     @Transactional
     public ResponseEntity<?> guardarOActualizarPais(@RequestBody GuardarPaisReq req, HttpServletRequest httpReq) {
         var sesion = (ServicioJwtRs256.SesionToken) httpReq.getAttribute(FiltroSeguridadRbac.ATTR_SESION);
+        if (req.codigoPais() == null || req.codigoPais().isBlank()
+                || req.nombre() == null || req.nombre().isBlank()
+                || req.monedaLocal() == null || req.monedaLocal().isBlank()
+                || req.idiomaDefecto() == null || req.idiomaDefecto().isBlank()) {
+            return ResponseEntity.badRequest().body(Map.of("mensaje", "Código ISO, nombre, moneda local e idioma por defecto son obligatorios."));
+        }
         if (req.tasaIva() == null || req.tasaIva().compareTo(BigDecimal.ZERO) < 0 || req.tasaIva().compareTo(BigDecimal.ONE) > 0) {
             return ResponseEntity.badRequest().body(Map.of("mensaje", "CU13 3a: La tasa de IVA debe estar entre 0.00 y 1.00."));
+        }
+        if (req.tarifaZonaUsdKg() == null || req.tarifaZonaUsdKg().compareTo(BigDecimal.ZERO) <= 0) {
+            return ResponseEntity.badRequest().body(Map.of("mensaje", "La tarifa por kg de zona debe ser mayor a cero."));
+        }
+        String mon = req.monedaLocal().trim().toUpperCase();
+        String idm = req.idiomaDefecto().trim().toUpperCase();
+        Integer monOk = jdbc.queryForObject("SELECT COUNT(*) FROM param_moneda WHERE codigo_moneda = ?", Integer.class, mon);
+        if (monOk == null || monOk == 0) {
+            return ResponseEntity.badRequest().body(Map.of("mensaje", "La moneda local '" + mon + "' no existe; regístrela primero en Monedas y Tasas."));
+        }
+        Integer idmOk = jdbc.queryForObject("SELECT COUNT(*) FROM param_idioma WHERE codigo_idioma = ?", Integer.class, idm);
+        if (idmOk == null || idmOk == 0) {
+            return ResponseEntity.badRequest().body(Map.of("mensaje", "El idioma por defecto '" + idm + "' no existe; regístrelo primero en Operadores e Idiomas."));
         }
         String cod = req.codigoPais().trim().toUpperCase();
         Integer existe = jdbc.queryForObject("SELECT COUNT(*) FROM param_pais WHERE codigo_pais = ?", Integer.class, cod);
@@ -218,6 +250,11 @@ public class ControladorParametros {
     @Transactional
     public ResponseEntity<?> guardarMonedaYTasa(@RequestBody GuardarMonedaReq req, HttpServletRequest httpReq) {
         var sesion = (ServicioJwtRs256.SesionToken) httpReq.getAttribute(FiltroSeguridadRbac.ATTR_SESION);
+        if (req.codigoMoneda() == null || req.codigoMoneda().isBlank()
+                || req.nombre() == null || req.nombre().isBlank()
+                || req.simbolo() == null || req.simbolo().isBlank()) {
+            return ResponseEntity.badRequest().body(Map.of("mensaje", "El código ISO, nombre y símbolo de la divisa son obligatorios."));
+        }
         if (req.tasaRespectoUsd() == null || req.tasaRespectoUsd().compareTo(BigDecimal.ZERO) <= 0) {
             return ResponseEntity.badRequest().body(Map.of("mensaje", "La tasa de cambio debe ser mayor a cero."));
         }
@@ -232,6 +269,17 @@ public class ControladorParametros {
         }
         jdbc.update("INSERT INTO tipo_cambio (moneda_origen, moneda_destino, tasa) VALUES ('USD', ?, ?)",
                 cod, req.tasaRespectoUsd());
+
+        // Recalcular precio_producto para mantener coherencia inmediata en el catálogo (RN02)
+        var prods = jdbc.queryForList("SELECT id_producto, precio_base_usd FROM producto");
+        for (var p : prods) {
+            int idProd = ((Number) p.get("id_producto")).intValue();
+            BigDecimal baseUsd = (BigDecimal) p.get("precio_base_usd");
+            BigDecimal convertido = CalculadorDominio.convertirDesdeUsd(baseUsd, req.tasaRespectoUsd());
+            jdbc.update("DELETE FROM precio_producto WHERE id_producto = ? AND moneda = ?", idProd, cod);
+            jdbc.update("INSERT INTO precio_producto (id_producto, moneda, valor) VALUES (?, ?, ?)",
+                    idProd, cod, convertido);
+        }
 
         auditoria.registrar(sesion.idSujeto(), sesion.identificador(), "CONFIGURACION_MONEDA_TASA",
                 "PARAM_MONEDA", null, "EXITOSO", "Divisa " + cod + " configurada con tasa " + req.tasaRespectoUsd());

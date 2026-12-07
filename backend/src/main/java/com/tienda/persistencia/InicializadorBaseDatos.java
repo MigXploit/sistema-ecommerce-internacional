@@ -1,10 +1,9 @@
 package com.tienda.persistencia;
 
+import jakarta.annotation.PostConstruct;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.boot.CommandLineRunner;
-import org.springframework.core.annotation.Order;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 
@@ -19,8 +18,7 @@ import java.sql.Connection;
  * y los datos semilla del prototipo estén listos tanto en PostgreSQL 18 como en perfil demo.
  */
 @Component
-@Order(1)
-public class InicializadorBaseDatos implements CommandLineRunner {
+public class InicializadorBaseDatos {
     private static final Logger log = LoggerFactory.getLogger(InicializadorBaseDatos.class);
 
     private final JdbcTemplate jdbc;
@@ -34,8 +32,8 @@ public class InicializadorBaseDatos implements CommandLineRunner {
         this.dataSource = dataSource;
     }
 
-    @Override
-    public void run(String... args) throws Exception {
+    @PostConstruct
+    public void inicializar() throws Exception {
         String dbProduct;
         try (Connection conn = dataSource.getConnection()) {
             dbProduct = conn.getMetaData().getDatabaseProductName();

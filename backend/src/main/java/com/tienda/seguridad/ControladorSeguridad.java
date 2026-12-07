@@ -14,6 +14,7 @@ import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 /**
  * Subsistema Independiente de Seguridad (CU14, RF21, RF23, RNF01, RN17, RN18, RN20).
@@ -179,6 +180,62 @@ public class ControladorSeguridad {
         ));
     }
 
+    @GetMapping("/api/auth/me")
+    public ResponseEntity<?> obtenerSesionActual(HttpServletRequest req) {
+        var sesion = (ServicioJwtRs256.SesionToken) req.getAttribute(FiltroSeguridadRbac.ATTR_SESION);
+        if (sesion == null) {
+            return ResponseEntity.status(401).body(Map.of(
+                    "autenticado", false,
+                    "mensaje", "Sesión no válida o expirada."
+            ));
+        }
+
+        if ("CLIENTE".equals(sesion.tipoCuenta())) {
+            var clientes = jdbc.queryForList("""
+                SELECT id_cliente, nombres, apellidos, correo, pais, idioma, moneda_preferida, datos_fiscales
+                FROM cliente WHERE id_cliente = ?
+            """, sesion.idSujeto());
+            if (clientes.isEmpty()) {
+                return ResponseEntity.status(401).body(Map.of("autenticado", false, "mensaje", "Cliente no encontrado."));
+            }
+            Map<String, Object> c = clientes.get(0);
+            String nombreCompleto = c.get("nombres") + " " + c.get("apellidos");
+            return ResponseEntity.ok(Map.of(
+                    "autenticado", true,
+                    "usuario", Map.of(
+                            "id", sesion.idSujeto(),
+                            "identificador", c.get("correo"),
+                            "nombre", nombreCompleto,
+                            "tipoCuenta", "CLIENTE",
+                            "rol", "CLIENTE",
+                            "pais", c.get("pais"),
+                            "idioma", c.get("idioma"),
+                            "monedaPreferida", c.get("moneda_preferida"),
+                            "datosFiscales", c.get("datos_fiscales")
+                    )
+            ));
+        }
+
+        var usuarios = jdbc.queryForList("""
+            SELECT id_usuario, nombre_completo, login, rol, activo
+            FROM usuario WHERE id_usuario = ?
+        """, sesion.idSujeto());
+        if (usuarios.isEmpty() || !Boolean.TRUE.equals(usuarios.get(0).get("activo"))) {
+            return ResponseEntity.status(401).body(Map.of("autenticado", false, "mensaje", "Cuenta interna inactiva o inexistente."));
+        }
+        Map<String, Object> u = usuarios.get(0);
+        return ResponseEntity.ok(Map.of(
+                "autenticado", true,
+                "usuario", Map.of(
+                        "id", sesion.idSujeto(),
+                        "identificador", u.get("login"),
+                        "nombre", u.get("nombre_completo"),
+                        "tipoCuenta", "INTERNO",
+                        "rol", u.get("rol")
+                )
+        ));
+    }
+
     @PostMapping("/api/auth/logout")
     public Map<String, Object> cerrarSesion(HttpServletRequest req) {
         String auth = req.getHeader("Authorization");
@@ -208,6 +265,12 @@ public class ControladorSeguridad {
     @PostMapping("/api/seguridad/usuarios")
     public ResponseEntity<?> crearUsuario(@RequestBody CrearUsuarioRequest req, HttpServletRequest httpReq) {
         var sesion = (ServicioJwtRs256.SesionToken) httpReq.getAttribute(FiltroSeguridadRbac.ATTR_SESION);
+        if (req.nombreCompleto() == null || req.nombreCompleto().isBlank()
+                || req.login() == null || req.login().isBlank()
+                || req.clave() == null || req.clave().isBlank()
+                || req.rol() == null || req.rol().isBlank()) {
+            return ResponseEntity.badRequest().body(Map.of("mensaje", "Nombre completo, login, clave y rol RBAC son obligatorios."));
+        }
         Integer existe = jdbc.queryForObject("SELECT COUNT(*) FROM usuario WHERE LOWER(login) = LOWER(?)",
                 Integer.class, req.login().trim());
         if (existe != null && existe > 0) {
@@ -241,6 +304,19 @@ public class ControladorSeguridad {
                                                   @RequestBody ActualizarSeguridadUsuarioReq req,
                                                   HttpServletRequest httpReq) {
         var sesion = (ServicioJwtRs256.SesionToken) httpReq.getAttribute(FiltroSeguridadRbac.ATTR_SESION);
+
+        Integer existe = jdbc.queryForObject("SELECT COUNT(*) FROM usuario WHERE id_usuario = ?", Integer.class, id);
+        if (existe == null || existe == 0) {
+            return ResponseEntity.notFound().build();
+        }
+        if (Objects.equals(sesion.idSujeto(), id) && Boolean.FALSE.equals(req.activo())) {
+            return ResponseEntity.badRequest().body(Map.of(
+                    "mensaje", "No puede desactivar su propia cuenta activa de Oficial de Seguridad."));
+        }
+        if (Objects.equals(sesion.idSujeto(), id) && req.rol() != null && !"OFICIAL_SEGURIDAD".equals(req.rol())) {
+            return ResponseEntity.badRequest().body(Map.of(
+                    "mensaje", "No puede retirar su propio rol de OFICIAL_SEGURIDAD mientras está en sesión."));
+        }
 
         if (req.rol() != null) {
             jdbc.update("UPDATE usuario SET rol = ? WHERE id_usuario = ?", req.rol(), id);

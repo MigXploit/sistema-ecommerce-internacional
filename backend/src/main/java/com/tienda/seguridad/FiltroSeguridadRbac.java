@@ -147,7 +147,7 @@ public class FiltroSeguridadRbac extends OncePerRequestFilter {
         }
         // CU09: Gestión tributaria de facturas y notas de crédito
         if (path.startsWith("/api/facturacion/gestion")) {
-            return Set.of("FACTURACION", "GERENTE");
+            return "GET".equalsIgnoreCase(method) ? Set.of("FACTURACION", "GERENTE") : Set.of("FACTURACION");
         }
         // CU06 / CU11: Evaluación de devoluciones por defectos y control de reembolsos
         if (path.startsWith("/api/postventa/gestion")) {

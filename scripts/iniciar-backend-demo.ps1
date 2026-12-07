@@ -13,4 +13,4 @@ if (-not (Test-Path $jarPath)) {
 
 Write-Host "`n==> Iniciando ecommerce-internacional.jar (Perfil Prototipo Autónomo) en http://localhost:8080 ..." -ForegroundColor Cyan
 Set-Location (Join-Path $rootDir "backend")
-& java -jar target\ecommerce-internacional.jar --spring.profiles.active=demo
+& java --enable-native-access=ALL-UNNAMED -jar target\ecommerce-internacional.jar --spring.profiles.active=demo
