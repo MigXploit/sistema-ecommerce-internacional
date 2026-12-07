@@ -1,9 +1,45 @@
+/*
+ * ==============================================================================
+ * PROPIEDAD INTELECTUAL Y SELLO DE AUTORÍA — TODOS LOS DERECHOS RESERVADOS (c) 2026
+ * Proyecto: Sistema de Comercio Electrónico Internacional (AndesGlobal Trade)
+ * Institución: Universidad Mayor de San Andrés (UMSA) - FCPN - INF-241 Paralelo B
+ * Autores titulares (Grupo 12):
+ *   - BUSTILLOS CHOQUE MIGUEL ANGEL (CI: 13760600)
+ *   - MACHICADO MERIDA SANTOS NOE (CI: 9901280)
+ *   - MAMANI TARQUI ROLY RIBALDO (CI: 9935783)
+ *   - PINTO MAMANI TANIA (CI: 12543265)
+ * Prohibida su venta, copia, redistribución o uso sin consentimiento escrito.
+ * Llave de Autoría: AGT-G12-2026-BDAD51921460B6F0
+ * SHA-256 Maestro: BDAD51921460B6F0CB308DC519834394447B885632A83299EF73624C584B1A94
+ * Repositorio original: https://github.com/MigXploit/sistema-ecommerce-internacional
+ * ==============================================================================
+ */
+
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
+import { SELLO_AUTORIA } from './selloAutoria';
 
 const BRAND_RGB: [number, number, number] = [15, 76, 129];
 const DARK_RGB: [number, number, number] = [15, 23, 42];
 const MUTED_RGB: [number, number, number] = [71, 85, 105];
+
+function aplicarSelloPdf(doc: jsPDF) {
+  const totalPags = doc.getNumberOfPages();
+  for (let p = 1; p <= totalPags; p++) {
+    doc.setPage(p);
+    const pageW = doc.internal.pageSize.getWidth();
+    const pageH = doc.internal.pageSize.getHeight();
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(6.5);
+    doc.setTextColor(100, 116, 139);
+    doc.text(
+      `Propiedad Intelectual UMSA INF-241 Grupo 12 · Llave: ${SELLO_AUTORIA.llaveAutoria} · Prohibida su venta o copia no autorizada`,
+      pageW / 2,
+      pageH - 4.5,
+      { align: 'center' }
+    );
+  }
+}
 
 function crearEncabezadoPdf(
   doc: jsPDF,
@@ -11,6 +47,13 @@ function crearEncabezadoPdf(
   subtitulo: string,
   colorBanner: [number, number, number] = BRAND_RGB
 ) {
+  doc.setProperties({
+    title: titulo,
+    author: SELLO_AUTORIA.autores.join('; '),
+    subject: `${SELLO_AUTORIA.proyecto} — ${SELLO_AUTORIA.institucion}`,
+    keywords: `UMSA, INF-241, Grupo 12, ${SELLO_AUTORIA.llaveAutoria}, Todos los derechos reservados`,
+    creator: `AndesGlobal Trade | Llave ${SELLO_AUTORIA.llaveAutoria}`
+  });
   const pageWidth = doc.internal.pageSize.getWidth();
   doc.setFillColor(...colorBanner);
   doc.rect(0, 0, pageWidth, 26, 'F');
@@ -93,6 +136,7 @@ export function descargarComprobantePdf(datos: any, fechaPersonalizada?: string)
     finalY + 10
   );
 
+  aplicarSelloPdf(doc);
   doc.save(`${esNc ? 'NotaCredito' : 'Factura'}_${datos.numero || 'comprobante'}.pdf`);
 }
 
@@ -140,6 +184,7 @@ export function descargarEtiquetaCn23Pdf(datos: any) {
     });
   }
 
+  aplicarSelloPdf(doc);
   doc.save(`Etiqueta_CN23_${datos.numero_guia || 'envio'}.pdf`);
 }
 
@@ -182,6 +227,7 @@ export function descargarSeguimientoPdf(resultado: any) {
     });
   }
 
+  aplicarSelloPdf(doc);
   doc.save(`Seguimiento_${resultado.numero_guia || 'envio'}.pdf`);
 }
 
@@ -211,6 +257,7 @@ export function descargarAuditoriaPdf(bitacora: any[], filtroEntidad: string) {
     ])
   });
 
+  aplicarSelloPdf(doc);
   doc.save(`Auditoria_Inmutable_${new Date().toISOString().slice(0, 10)}.pdf`);
 }
 
@@ -240,6 +287,7 @@ export function descargarDirectorioRbacPdf(cuentas: any[]) {
     ])
   });
 
+  aplicarSelloPdf(doc);
   doc.save(`Directorio_RBAC_Seguridad_${new Date().toISOString().slice(0, 10)}.pdf`);
 }
 
@@ -271,5 +319,6 @@ export function descargarReporteGerencialPdf(reporteMulti: any, filtros: any) {
     ])
   });
 
+  aplicarSelloPdf(doc);
   doc.save(`Reporte_Multidimensional_${filtros.pais}_${new Date().toISOString().slice(0, 10)}.pdf`);
 }

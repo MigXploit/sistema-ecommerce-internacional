@@ -215,3 +215,13 @@ Al pulsar **«Añadir al carrito»** o el ícono del carrito en el header, se ab
      - **Alta Cuenta Bcrypt-12:** Registro de nuevos funcionarios con mínimo privilegio RBAC.
 4. **Sistema Dual de Alertas (`alerts.ts`):**
    - Notificaciones **Toast** (`3.5s`) con **botón de cierre `×`** en la esquina superior derecha para confirmaciones rápidas, y modales **SweetAlert2** para decisiones críticas, bloqueos aduaneros/seguridad y confirmaciones de pago o reembolso.
+
+---
+
+## Autoría y Propiedad Intelectual (Grupo 12)
+
+- **Institución:** Universidad Mayor de San Andrés (UMSA) — FCPN — INF-241 Paralelo "B"
+- **Autores titulares:** Bustillos Choque Miguel Angel (`CI 13760600`), Machicado Merida Santos Noe (`CI 9901280`), Mamani Tarqui Roly Ribaldo (`CI 9935783`), Pinto Mamani Tania (`CI 12543265`)
+- **Licencia:** Todos los derechos reservados (c) 2026. Prohibida su venta, copia o uso sin consentimiento escrito.
+- **Llave de Autoría:** `AGT-G12-2026-BDAD51921460B6F0`
+- **SHA-256 Maestro:** `BDAD51921460B6F0CB308DC519834394447B885632A83299EF73624C584B1A94`

@@ -11,5 +11,8 @@
     "backend": "java -jar backend/target/ecommerce-internacional.jar --spring.profiles.active=demo",
     "backend:postgres": "java -jar backend/target/ecommerce-internacional.jar",
     "frontend": "npm --prefix frontend run dev"
-  }
+  },
+  "author": "Grupo 12 UMSA INF-241 (Bustillos, Machicado, Mamani, Pinto)",
+  "license": "UNLICENSED",
+  "authorshipKey": "AGT-G12-2026-BDAD51921460B6F0"
 }

@@ -1,6 +1,24 @@
+/*
+ * ==============================================================================
+ * PROPIEDAD INTELECTUAL Y SELLO DE AUTORÍA — TODOS LOS DERECHOS RESERVADOS (c) 2026
+ * Proyecto: Sistema de Comercio Electrónico Internacional (AndesGlobal Trade)
+ * Institución: Universidad Mayor de San Andrés (UMSA) - FCPN - INF-241 Paralelo B
+ * Autores titulares (Grupo 12):
+ *   - BUSTILLOS CHOQUE MIGUEL ANGEL (CI: 13760600)
+ *   - MACHICADO MERIDA SANTOS NOE (CI: 9901280)
+ *   - MAMANI TARQUI ROLY RIBALDO (CI: 9935783)
+ *   - PINTO MAMANI TANIA (CI: 12543265)
+ * Prohibida su venta, copia, redistribución o uso sin consentimiento escrito.
+ * Llave de Autoría: AGT-G12-2026-BDAD51921460B6F0
+ * SHA-256 Maestro: BDAD51921460B6F0CB308DC519834394447B885632A83299EF73624C584B1A94
+ * Repositorio original: https://github.com/MigXploit/sistema-ecommerce-internacional
+ * ==============================================================================
+ */
+
 package com.tienda.parametros;
 
 import com.tienda.dominio.CalculadorDominio;
+import com.tienda.dominio.SelloAutoriaGrupo12;
 import com.tienda.seguridad.FiltroSeguridadRbac;
 import com.tienda.seguridad.ServicioAuditoria;
 import com.tienda.seguridad.ServicioJwtRs256;
@@ -37,7 +55,11 @@ public class ControladorParametros {
 
     @GetMapping("/api/salud")
     public Map<String, Object> saludSistema() {
-        return Map.of("estado", "OPERATIVO", "sistema", "Comercio Electrónico Internacional - Grupo 12");
+        Map<String, Object> resp = new LinkedHashMap<>();
+        resp.put("estado", "OPERATIVO");
+        resp.put("sistema", "Comercio Electrónico Internacional - Grupo 12");
+        resp.put("autoria", SelloAutoriaGrupo12.resumen());
+        return resp;
     }
 
     @GetMapping("/api/parametros/publicos")

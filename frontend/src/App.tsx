@@ -1,3 +1,20 @@
+/*
+ * ==============================================================================
+ * PROPIEDAD INTELECTUAL Y SELLO DE AUTORÍA — TODOS LOS DERECHOS RESERVADOS (c) 2026
+ * Proyecto: Sistema de Comercio Electrónico Internacional (AndesGlobal Trade)
+ * Institución: Universidad Mayor de San Andrés (UMSA) - FCPN - INF-241 Paralelo B
+ * Autores titulares (Grupo 12):
+ *   - BUSTILLOS CHOQUE MIGUEL ANGEL (CI: 13760600)
+ *   - MACHICADO MERIDA SANTOS NOE (CI: 9901280)
+ *   - MAMANI TARQUI ROLY RIBALDO (CI: 9935783)
+ *   - PINTO MAMANI TANIA (CI: 12543265)
+ * Prohibida su venta, copia, redistribución o uso sin consentimiento escrito.
+ * Llave de Autoría: AGT-G12-2026-BDAD51921460B6F0
+ * SHA-256 Maestro: BDAD51921460B6F0CB308DC519834394447B885632A83299EF73624C584B1A94
+ * Repositorio original: https://github.com/MigXploit/sistema-ecommerce-internacional
+ * ==============================================================================
+ */
+
 import React, { useEffect, useState } from 'react';
 import { ArrowUp, X } from 'lucide-react';
 import { apiFetch, UsuarioSesion } from './api';
@@ -10,6 +27,7 @@ import { TiendaPortal } from './TiendaPortal';
 import { PanelOperativo } from './PanelOperativo';
 import { PanelSeguridad } from './PanelSeguridad';
 import { modalErrorValidacionOAduana, toastExito, toastInfo } from './utils/alerts';
+import { SELLO_AUTORIA } from './utils/selloAutoria';
 
 const SESION_STORAGE_KEY = 'agt_sesion_v1';
 
@@ -79,6 +97,8 @@ export default function App() {
   };
 
   useEffect(() => {
+    document.documentElement.dataset.autoriaLlave = SELLO_AUTORIA.llaveAutoria;
+    document.documentElement.dataset.autoriaGrupo = 'UMSA-INF241-Grupo12';
     cargarParametros();
     try {
       const raw = sessionStorage.getItem(SESION_STORAGE_KEY);

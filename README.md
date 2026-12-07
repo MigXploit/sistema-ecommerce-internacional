@@ -1,7 +1,7 @@
 # Sistema de Comercio Electrónico Internacional (Prototipo Funcional)
 **Universidad Mayor de San Andrés — Carrera de Informática — INF-241 (Paralelo "B") — Grupo 12**
 
-Prototipo funcional construido conforme a la arquitectura, modelo relacional en 3FN (14 tablas + tablas paramétricas), reglas de negocio (`RN01`–`RN20`), segregación estricta de seguridad (`bcrypt` factor 12 + JWT `RS256` + `AUDITORIA` inmutable) y escenarios de validación de `sistema_electronico.pdf`.
+Prototipo funcional construido conforme a la arquitectura, modelo relacional en 3FN (14 tablas + tablas paramétricas), reglas de negocio (`RN01`–`RN20`), segregación estricta de seguridad (`bcrypt` factor 12 + JWT `RS256` + `AUDITORIA` inmutable) y escenarios de validación documentados en `Informe_y_Manuales_Completo_Grupo12.pdf` (informe técnico + manuales de usuario por rol).
 
 ---
 
@@ -77,3 +77,13 @@ En la carpeta `scripts/` quedaron guardados los lanzadores alternativos (`inicia
 | **Sofía García (España)** | `sofia.garcia@importaciones.es` | `Cliente2026!` | Pedido #3 en estado `ENTREGADO` listo para registrar reclamo por `PRODUCTO_DEFECTUOSO` con evidencia (`CU11`) |
 | **John Miller (EE.UU.)** | `john.miller@globalcorp.us` | `Cliente2026!` | Pedido #2 `MAYORISTA` en estado `PAGADO` listo en bandeja de Logística para emitir guía en 1 clic (`CU07`) |
 | **Diego Rojas (Bolivia)** | `diego.rojas@comercio.bo` | `Cliente2026!` | Cliente en `BOB` / `ES` |
+
+---
+
+## 4. Autoría, Licencia e Integridad del DVD (`Grupo 12`)
+
+- **Titulares:** Bustillos Choque Miguel Angel (`CI 13760600`), Machicado Merida Santos Noe (`CI 9901280`), Mamani Tarqui Roly Ribaldo (`CI 9935783`) y Pinto Mamani Tania (`CI 12543265`).
+- **Llave de Autoría:** `AGT-G12-2026-BDAD51921460B6F0`
+- **SHA-256 Maestro:** `BDAD51921460B6F0CB308DC519834394447B885632A83299EF73624C584B1A94`
+- **Licencia:** Todos los derechos reservados (`LICENCIA_Y_AUTORIA.txt`). Prohibida su venta, copia o uso sin consentimiento de los autores.
+- **Verificación de integridad:** Los hashes SHA-256 exactos de todos los archivos incluidos en esta entrega para DVD están registrados en `INTEGRIDAD_AUTORIA_SHA256.txt`.

@@ -1,6 +1,24 @@
+/*
+ * ==============================================================================
+ * PROPIEDAD INTELECTUAL Y SELLO DE AUTORÍA — TODOS LOS DERECHOS RESERVADOS (c) 2026
+ * Proyecto: Sistema de Comercio Electrónico Internacional (AndesGlobal Trade)
+ * Institución: Universidad Mayor de San Andrés (UMSA) - FCPN - INF-241 Paralelo B
+ * Autores titulares (Grupo 12):
+ *   - BUSTILLOS CHOQUE MIGUEL ANGEL (CI: 13760600)
+ *   - MACHICADO MERIDA SANTOS NOE (CI: 9901280)
+ *   - MAMANI TARQUI ROLY RIBALDO (CI: 9935783)
+ *   - PINTO MAMANI TANIA (CI: 12543265)
+ * Prohibida su venta, copia, redistribución o uso sin consentimiento escrito.
+ * Llave de Autoría: AGT-G12-2026-BDAD51921460B6F0
+ * SHA-256 Maestro: BDAD51921460B6F0CB308DC519834394447B885632A83299EF73624C584B1A94
+ * Repositorio original: https://github.com/MigXploit/sistema-ecommerce-internacional
+ * ==============================================================================
+ */
+
 import React from 'react';
 import { Globe, Lock, Package, Radar, Scale, ShieldCheck, User } from 'lucide-react';
 import { IdiomaCode, TEXTOS } from '../i18n';
+import { SELLO_AUTORIA } from '../utils/selloAutoria';
 
 interface FooterGlobalProps {
   idioma: IdiomaCode;
@@ -57,7 +75,9 @@ export const FooterGlobal: React.FC<FooterGlobalProps> = ({ idioma, onNavegar, a
       </div>
 
       <div className="mp-footer-bottom">
-        <span>© 2026 AndesGlobal Trade — Sistema de Comercio Electrónico Internacional</span>
+        <span>
+          © 2026 AndesGlobal Trade — Todos los derechos reservados (Grupo 12 UMSA INF-241) · Prohibida su venta · Llave: {SELLO_AUTORIA.llaveAutoria}
+        </span>
         <span className="mono">ES • EN • PT | USD • BRL • BOB • EUR</span>
       </div>
     </footer>

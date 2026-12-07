@@ -1,0 +1,61 @@
+================================================================================
+LICENCIA PROPIETARIA, AUTORÍA Y PROTECCIÓN CONTRA USO O VENTA NO AUTORIZADA
+================================================================================
+
+PROYECTO:
+  Sistema de Comercio Electrónico Internacional (AndesGlobal Trade)
+
+INSTITUCIÓN ACADÉMICA:
+  Universidad Mayor de San Andrés (UMSA)
+  Facultad de Ciencias Puras y Naturales — Carrera de Informática
+  Materia: Análisis y Diseño de Sistemas I (INF-241) — Paralelo "B"
+
+AUTORES TITULARES (GRUPO 12):
+  1. BUSTILLOS CHOQUE MIGUEL ANGEL — CI: 13760600 (No: 21)
+  2. MACHICADO MERIDA SANTOS NOE     — CI: 9901280  (No: 72, Representante)
+  3. MAMANI TARQUI ROLY RIBALDO    — CI: 9935783  (No: 74)
+  4. PINTO MAMANI TANIA            — CI: 12543265 (No: 81)
+
+LLAVES Y REGISTRO CRIPTOGRÁFICO DE AUTORÍA:
+  Llave de Autoría : AGT-G12-2026-BDAD51921460B6F0
+  SHA-256 Maestro  : BDAD51921460B6F0CB308DC519834394447B885632A83299EF73624C584B1A94
+  Repositorio Base : https://github.com/MigXploit/sistema-ecommerce-internacional
+  Rama de Entrega  : dvdQuemado
+  Fecha de Sellado : 07/12/2026
+
+--------------------------------------------------------------------------------
+TÉRMINOS DE USO (TODOS LOS DERECHOS RESERVADOS / ALL RIGHTS RESERVED)
+--------------------------------------------------------------------------------
+1. Todo el código fuente (Java/Spring Boot, React/TypeScript, SQL, Nginx, LaTeX),
+   los diagramas UML/ER/DFD, los manuales de usuario por rol y el informe técnico
+   PDF contenidos en este disco óptico (DVD) y en la rama asociada pertenecen
+   exclusivamente a los autores titulares del Grupo 12 citados arriba.
+
+2. QUEDA ESTRICTAMENTE PROHIBIDA su venta, alquiler, comercialización, plagio,
+   redistribución total o parcial, eliminación de cabeceras o metadatos de
+   autoría, o utilización académica/comercial sin el consentimiento previo y por
+   escrito de los autores.
+
+3. Los archivos PDF se entregan protegidos con cifrado AES-256 (lectura e
+   impresión habilitadas para revisión y defensa académica; edición, copia de
+   contenido, extracción y reensamblado bloqueados por clave de propietario),
+   junto con micro-sello de autoría en todas las páginas y metadatos internos.
+
+4. El código compilable (backend y frontend) incluye el sello de titularidad en
+   constantes embebidas en bytecode/bundle, cabeceras HTTP de respuesta
+   (X-Proyecto-Autoria / X-Licencia), endpoint /api/salud, pie de página del
+   portal web y metadatos de exportación.
+
+--------------------------------------------------------------------------------
+VERIFICACIÓN DE INTEGRIDAD Y AUTENTICIDAD DEL DVD
+--------------------------------------------------------------------------------
+El archivo INTEGRIDAD_AUTORIA_SHA256.txt contiene la huella criptográfica SHA-256
+exacta de cada archivo original de esta entrega. En Windows PowerShell se puede
+verificar cualquier archivo mediante:
+
+  Get-FileHash .\Informe_y_Manuales_Completo_Grupo12.pdf -Algorithm SHA256
+
+Si un tercero altera, borra o re-empaqueta el informe, los manuales o el código
+fuente, el hash SHA-256 dejará de coincidir con INTEGRIDAD_AUTORIA_SHA256.txt y
+con el historial sellado con fecha y hora en GitHub.
+================================================================================

@@ -4,6 +4,7 @@ frontend/node_modules/
 frontend/dist/
 backend/target/
 database/backups/
+*.tsbuildinfo
 
 # Entorno e IDE
 .env
